@@ -1,0 +1,228 @@
+---
+import ReadingControl from "./ReadingControl.astro";
+import { euros, peaPositions, peaValue } from "../lib/patriviz";
+let offset = 0;
+const parts = peaPositions.map((position) => {
+  const shift = (offset / position.amount) * 100;
+  const source = (position.amount / (2 * peaValue)) * 100;
+  const destination = source + (offset / peaValue) * 100;
+  offset += position.amount;
+  return { ...position, shift, source, destination };
+});
+const { animateOnEntry = false } = Astro.props;
+---
+
+<figure
+  class="ledger"
+  data-reading
+  data-motion-scene={animateOnEntry ? "ledger" : undefined}
+>
+  <figcaption>
+    <span>PEA Bourse Direct · Données fictives</span>
+    <ReadingControl label="Réunir les positions" startOpen />
+  </figcaption>
+  <div class="ledger-body">
+    <dl>
+      {parts.map(({ label, amount, color }) => (
+        <div>
+          <dt>
+            <i style={{ backgroundColor: color }}></i>
+            {label}
+          </dt>
+          <dd>{euros.format(amount)}</dd>
+        </div>
+      ))}
+    </dl>
+    <div class="ruling account-preview-allocation" aria-hidden="true">
+      <svg
+        class="account-trails"
+        viewBox="0 0 100 4"
+        preserveAspectRatio="none"
+        focusable="false"
+      >
+        {parts.map(({ source, destination, color }, i) => (
+          <g>
+            <path
+              class="register"
+              stroke={color}
+              d={`M0 ${i + 0.5} h${2 * source}`}
+            />
+            <path
+              class="transfer-path"
+
+              stroke={color}
+              d={`M${source} ${i + 0.5} C${source} ${i + 1.5} ${destination} 2.6 ${destination} 3.5`}
+            />
+          </g>
+        ))}
+      </svg>
+      {parts.map(({ amount, color, shift }, i) => (
+        <span
+          class="holding"
+          style={{
+            width: (amount / peaValue) * 100 + "%",
+            backgroundColor: color,
+            "--shift": shift + "%",
+            "--row": i,
+          }}
+        ></span>
+      ))}
+    </div>
+    <div class="ledger-sum">
+      <span>Valeur du compte</span>
+      <strong>{euros.format(peaValue)}</strong>
+    </div>
+  </div>
+</figure>
+<style>
+  .ledger {
+    grid-column: 1/-1;
+    margin: 0;
+    border-block: 1px solid var(--patriviz-ink);
+    background: #e9efe5;
+    color: var(--patriviz-ink);
+    padding: 0 clamp(0.9rem, 3vw, 2.4rem) clamp(0.9rem, 2vw, 2rem);
+    container-type: inline-size;
+  }
+  figcaption {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.3rem 1rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid #9faea1;
+    padding: 0.42rem 0;
+    font-weight: 550;
+  }
+  .ledger-body {
+    display: grid;
+    grid-template-columns: minmax(12rem, 0.85fr) minmax(0, 1.3fr);
+    column-gap: clamp(1rem, 5cqw, 4rem);
+    padding-top: 1.15rem;
+    --row-height: 1.95rem;
+  }
+  dl > div {
+    min-height: var(--row-height);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: clamp(0.84rem, 1.9cqw, 1.08rem);
+  }
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  dt i {
+    width: 0.55em;
+    height: 0.55em;
+    flex: none;
+  }
+  dd {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .ledger .ruling {
+    display: block;
+    position: relative;
+    align-self: start;
+    height: calc(4 * var(--row-height));
+    border-radius: 0;
+    border-bottom: 1px solid #799484;
+    background: repeating-linear-gradient(
+      to right,
+      #a2b3a652 0 1px,
+      transparent 1px 25%
+    );
+    overflow: visible;
+  }
+  .account-trails {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    inset: 0;
+    fill: none;
+  }
+  .account-trails path {
+    vector-effect: non-scaling-stroke;
+  }
+  .register {
+    stroke-width: 1.3;
+  }
+  .transfer-path {
+    stroke-width: 1;
+    clip-path: inset(0 0 100%);
+  }
+  .ledger:has(input:checked) .transfer-path {
+    clip-path: inset(-1px);
+  }
+  .holding {
+    position: absolute;
+    left: 0;
+    top: calc((var(--row) + 0.32) * var(--row-height));
+    height: calc(0.36 * var(--row-height));
+  }
+  .ledger:has(input:checked) .holding {
+    transform: translate(
+      var(--shift),
+      calc((3 - var(--row)) * var(--row-height))
+    );
+  }
+  .ledger-sum {
+    grid-column: 2;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.6rem;
+    padding-top: 0.45rem;
+  }
+  .ledger-sum strong {
+    font:
+      500 clamp(1.7rem, 5.5cqw, 4rem)/1.04 "Hanken Grotesk Variable",
+      sans-serif;
+    letter-spacing: -0.06em;
+    white-space: nowrap;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .transfer-path {
+      transition: clip-path 800ms ease-in-out;
+    }
+    .holding {
+      transition: transform 790ms cubic-bezier(0.55, 0.02, 0.22, 1);
+      transition-delay: calc(var(--row) * 55ms);
+    }
+  }
+  @container (max-width:32rem) {
+    .ledger-body {
+      grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+      column-gap: 0.6rem;
+    }
+    .ledger-sum {
+      grid-column: 1/-1;
+    }
+  }
+  @container (max-width:18rem) {
+    dl > div {
+      flex-wrap: wrap;
+      gap: 0.1rem 0.5rem;
+      padding-block: 0.2rem;
+    }
+    dd,
+    .ledger-sum strong {
+      white-space: normal;
+    }
+    .ledger-sum strong {
+      font-size: clamp(1rem, 19cqi, 1.7rem);
+    }
+    .ledger-body {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0.6rem;
+    }
+    .ledger-sum {
+      grid-column: 1;
+    }
+  }
+</style>

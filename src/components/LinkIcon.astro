@@ -1,0 +1,31 @@
+---
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Mail,
+} from "lucide-react";
+
+const icons = {
+  down: ArrowDown,
+  back: ArrowLeft,
+  forward: ArrowRight,
+  external: ArrowUpRight,
+  mail: Mail,
+};
+interface Props {
+  kind: keyof typeof icons;
+}
+const { kind } = Astro.props;
+const Icon = icons[kind];
+---
+
+<Icon
+  className="link-icon"
+  data-kind={kind}
+  size={16}
+  strokeWidth={1.75}
+  aria-hidden="true"
+  focusable="false"
+/>

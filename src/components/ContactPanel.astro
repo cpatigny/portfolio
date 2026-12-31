@@ -1,0 +1,145 @@
+---
+import LinkIcon from "./LinkIcon.astro";
+import EmailContact from "./EmailContact.astro";
+
+interface Props {
+  id?: string;
+  postcard?: boolean;
+  nextStudy?: { name: string; href: string };
+  title: string;
+  accent: string;
+  description: string;
+}
+
+const {
+  id,
+  title,
+  accent,
+  description,
+  nextStudy,
+  postcard = false,
+} = Astro.props;
+---
+
+<section
+  class="contact-section contact-panel"
+  id={id}
+  aria-labelledby="contact-title"
+  data-motion-scene="contact"
+>
+  <span class="contact-ink" aria-hidden="true"></span>
+  <div class="page-wrap">
+    <h2 id="contact-title">
+      <span class="contact-line">
+        <span>{title}</span>
+      </span>
+      <span class="contact-line">
+        <em>{accent}</em>
+      </span>
+    </h2>
+    <div class="contact-actions">
+      <span class="contact-rule" aria-hidden="true"></span>
+      <p>{description}</p>
+      <EmailContact postcard={postcard} />
+    </div>
+    {nextStudy && (
+      <a class="next-study" href={nextStudy.href}>
+        Voir {nextStudy.name} <LinkIcon kind="forward" />
+      </a>
+    )}
+  </div>
+</section>
+
+<style>
+  .next-study {
+    display: inline-flex;
+    gap: 0.75rem;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 1.4rem;
+    border-bottom: 1px solid currentColor;
+  }
+
+  .contact-panel {
+    position: relative;
+    isolation: isolate;
+    padding-block: clamp(4.5rem, 11vw, 10rem) clamp(3rem, 6vw, 6rem);
+  }
+
+  .contact-ink {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--site-ink);
+    clip-path: inset(0 0 0 100%);
+    pointer-events: none;
+  }
+
+  .contact-panel h2 {
+    max-width: 22ch;
+    margin: 0;
+    font-size: clamp(3.2rem, 9.5vw, 9.5rem);
+    font-weight: 500;
+    line-height: 0.94;
+    letter-spacing: -0.06em;
+  }
+
+  .contact-panel h2 em {
+    display: block;
+    font-family: var(--site-serif);
+    font-size: 1.16em;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+
+  @media (min-width: 700px) {
+    .contact-line + .contact-line {
+      padding-inline-start: clamp(3rem, 10vw, 12rem);
+    }
+    .contact-actions {
+      margin-inline-start: clamp(3rem, 10vw, 12rem);
+    }
+  }
+  .contact-line {
+    display: block;
+    overflow: clip;
+    overflow-clip-margin: 0.13em;
+  }
+
+  .contact-line > span {
+    display: block;
+  }
+
+  .contact-actions {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.5rem 3rem;
+    margin-top: clamp(1.75rem, 5vw, 4.5rem);
+    padding-top: 1.5rem;
+    border-top: 1px solid rgb(238 227 210 / 28%);
+  }
+
+  .contact-rule {
+    position: absolute;
+    inset: -1px 0 auto;
+    height: 1px;
+    background: var(--site-bg);
+    transform-origin: left center;
+    pointer-events: none;
+  }
+
+  .contact-actions > p {
+    max-width: 40ch;
+    font-size: clamp(1.1rem, 2vw, 1.45rem);
+  }
+
+  .contact-actions :global(.button) {
+    min-height: 4.25rem;
+    gap: clamp(1.2rem, 4vw, 4.5rem);
+    font-size: 1.1rem;
+  }
+</style>

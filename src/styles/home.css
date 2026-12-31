@@ -1,0 +1,468 @@
+@font-face {
+  font-family: "Instrument Serif Fallback";
+  src: local("Georgia Italic"), local("Georgia-Italic");
+  font-style: italic;
+  size-adjust: 82%;
+}
+
+.hero-section {
+  background: var(--site-surface);
+  overflow: clip;
+  border-bottom: 1px solid var(--site-line);
+}
+
+.hero-grid {
+  display: grid;
+  gap: clamp(1.75rem, 3.2vw, 3.3rem);
+  padding-block: clamp(2.2rem, 4vw, 4.5rem) clamp(2rem, 3.8vw, 4rem);
+}
+.hero-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(18rem, 0.85fr);
+  align-items: end;
+  gap: clamp(2rem, 5vw, 7rem);
+}
+.hero-copy .editorial-title {
+  margin: 0;
+  font-size: clamp(3.2rem, 7.15vw, 7.2rem);
+  line-height: 0.94;
+  font-weight: 530;
+  letter-spacing: -0.072em;
+}
+.hero-copy .title-accent {
+  font:
+    italic 400 1.14em/1 "Instrument Serif",
+    "Instrument Serif Fallback",
+    serif;
+  letter-spacing: -0.043em;
+}
+.hero-intro {
+  display: grid;
+  gap: 1.15rem;
+  align-content: end;
+}
+.hero-lead {
+  max-width: 36ch;
+  font-size: clamp(1.05rem, 1.52vw, 1.45rem);
+  line-height: 1.36;
+}
+.hero-intro .action-row {
+  margin: 0;
+}
+@media (max-width: 850px) {
+  .hero-copy {
+    grid-template-columns: 1fr;
+    gap: 1.3rem;
+  }
+  .hero-intro {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 1rem;
+  }
+}
+@media (max-width: 600px) {
+  .hero-intro {
+    grid-template-columns: 1fr;
+  }
+}
+@media (min-width: 701px) and (max-height: 820px) {
+  .hero-grid {
+    padding-block-start: clamp(1.5rem, 2.4vw, 2.3rem);
+    gap: clamp(1rem, 1.8vw, 1.7rem);
+  }
+}
+.work-section {
+  background: var(--site-bg);
+}
+
+.work-section .section-heading,
+.services-section .section-heading {
+  max-width: none;
+}
+
+.work-section .section-heading h2,
+.services-section .section-heading h2,
+.method-intro h2 {
+  font-size: clamp(2.75rem, 6.4vw, 6.6rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+
+.work-section h2 em,
+.services-section h2 em,
+.method-intro h2 em,
+.profile-section h2 em {
+  font-family: var(--site-serif);
+  font-size: 1.15em;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+.project-grid {
+  display: grid;
+  gap: clamp(4rem, 9.5vw, 9rem);
+}
+
+.project-card {
+  display: grid;
+  gap: clamp(1.25rem, 3vw, 2.75rem);
+  min-width: 0;
+  border-top: 1px solid var(--site-line);
+  padding-top: 1.45rem;
+}
+
+.project-card-info {
+  display: grid;
+  align-items: end;
+  grid-template-columns: minmax(0, 1.3fr) minmax(16rem, 0.7fr);
+  gap: 0.85rem clamp(1rem, 6vw, 6rem);
+}
+
+.project-card h3 {
+  font-size: clamp(3rem, 8vw, 7.5rem);
+  font-weight: 550;
+  line-height: 1;
+  letter-spacing: -0.075em;
+}
+
+.project-description {
+  max-width: 49ch;
+  font-size: clamp(1rem, 1.4vw, 1.19rem);
+  line-height: 1.53;
+}
+
+.project-description p + p {
+  margin-block-start: 0.45rem;
+}
+
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-block-start: 1.2rem;
+}
+
+.project-art {
+  position: relative;
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 3rem);
+  border-radius: var(--site-radius);
+}
+
+.project-art {
+  display: block;
+  isolation: isolate;
+}
+
+.project-art .project-ground {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--project-ground);
+  pointer-events: none;
+}
+
+.project-art-patriviz {
+  --project-ground: var(--patriviz-ink);
+  padding: clamp(0.75rem, 2.3vw, 2.35rem);
+}
+
+.project-art-patriviz .product-screenshot {
+  border: 1px solid rgb(220 229 220 / 28%);
+}
+
+.project-card-patriviz .project-card-info {
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .project-card-patriviz {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 9fr);
+    align-items: center;
+  }
+
+  .project-card-patriviz .project-card-info {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+}
+
+.services-section {
+  border-block: 1px solid var(--site-line);
+  background: var(--site-surface);
+}
+
+.services-section .section-heading > p:last-child {
+  max-width: 50ch;
+  color: var(--site-muted);
+}
+
+.method-section {
+  background: var(--site-bg);
+}
+
+.method-intro {
+  max-width: 59rem;
+}
+
+.method-diagram {
+  position: relative;
+  --step: clamp(1.6rem, 3.8vw, 4rem);
+  margin-block-start: clamp(2rem, 4vw, 4rem);
+}
+.method-track {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: calc(2 * var(--step));
+  overflow: visible;
+  pointer-events: none;
+}
+.method-track path {
+  fill: none;
+  stroke: var(--site-ink);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.method-stem {
+  display: none;
+}
+.method-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+}
+.method-steps li {
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+  padding: 1.1rem clamp(0.8rem, 2.4vw, 2.5rem) 0 0;
+}
+.method-steps li:nth-child(2) {
+  margin-top: var(--step);
+}
+.method-steps li:nth-child(3) {
+  margin-top: calc(2 * var(--step));
+}
+.method-index {
+  overflow: clip;
+  overflow-clip-margin: 0.12em;
+}
+
+.method-index > span {
+  display: block;
+  color: var(--site-muted);
+  font-family: var(--site-serif);
+  font-size: clamp(2.6rem, 6vw, 5.6rem);
+  line-height: 1.04;
+}
+
+.method-steps h3 {
+  font-size: clamp(1.25rem, 2.2vw, 2rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.method-steps p {
+  max-width: 32ch;
+  color: var(--site-ink);
+  line-height: 1.5;
+}
+
+.profile-section {
+  padding-block: clamp(3rem, 8vw, 7rem);
+  border-top: 1px solid var(--site-line);
+  background: var(--site-surface);
+}
+
+.profile-section .page-wrap {
+  display: grid;
+  align-items: start;
+  gap: 1.5rem clamp(2rem, 6vw, 7rem);
+}
+
+.profile-signature {
+  border-top: 1px solid var(--site-line);
+  padding-block-start: 1rem;
+}
+.profile-section h2 {
+  font: 400 clamp(2.1rem, 3.9vw, 4.2rem)/1.07 var(--site-serif);
+  letter-spacing: -0.04em;
+}
+.profile-signature p {
+  margin-block-start: 0.4rem;
+  color: var(--site-muted);
+}
+.profile-copy {
+  font-size: clamp(1.05rem, 1.55vw, 1.3rem);
+  line-height: 1.55;
+}
+.profile-copy .profile-statement {
+  max-width: 21ch;
+  color: var(--site-ink);
+  font:
+    500 clamp(2.2rem, 4.35vw, 4.8rem)/1.035 "Hanken Grotesk Variable",
+    sans-serif;
+  letter-spacing: -0.052em;
+}
+.profile-copy p + p {
+  max-width: 50ch;
+  color: var(--site-muted);
+  margin-block-start: 1rem;
+}
+
+@media (min-width: 801px) {
+  .profile-section .page-wrap {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.52fr);
+  }
+
+  .services-section,
+  .method-section {
+    padding-block: clamp(4.5rem, 6vw, 6.2rem);
+  }
+}
+
+@media (max-width: 1049px) {
+  .project-card-info {
+    align-items: start;
+  }
+}
+
+@media (max-width: 700px) {
+  .hero-copy .editorial-title {
+    font-size: clamp(2.62rem, 11vw, 5rem);
+  }
+
+  .hero-copy .title-accent {
+    font-size: 1.22em;
+  }
+
+  .project-card .project-card-info,
+  .method-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .method-steps li,
+  .method-steps li:nth-child(n + 2) {
+    grid-template-columns: 2.8rem minmax(0, 1fr);
+    gap: 0.85rem;
+    margin: 0;
+    padding: 0.5rem 0 1.25rem 1rem;
+  }
+
+  .method-steps {
+    gap: 0;
+  }
+
+  .method-track {
+    height: 100%;
+    width: 2px;
+  }
+  .method-stair {
+    display: none;
+  }
+  .method-stem {
+    display: block;
+  }
+}
+
+.project-art-patriviz {
+  background: var(--patriviz-ink);
+}
+
+.profile-monogram {
+  display: block;
+  width: clamp(5rem, 10vw, 8.5rem);
+  height: auto;
+  margin: 0 0 0.85rem;
+}
+.profile-monogram path {
+  fill: none;
+  stroke: var(--site-ink);
+  stroke-width: 2.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+
+.dashboard-exposure {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: clip;
+  background: var(--patriviz-ink);
+}
+.dashboard-exposure img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.project-art-patriviz .product-screenshot {
+  position: relative;
+}
+
+/* Leave enough scroll range to put the last section at the top even on a tall screen. */
+:root[data-surface="home"] {
+  --footer-min-height: 10rem;
+}
+#contact {
+  min-block-size: calc(100dvh - var(--footer-min-height));
+  display: grid;
+  align-content: center;
+}
+[data-surface="home"] .site-footer {
+  min-block-size: var(--footer-min-height);
+}
+[data-surface="home"] .footer-links a {
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+}
+
+.work-section .project-card .proof {
+  margin-top: calc(-1 * clamp(1.25rem, 3vw, 2.75rem));
+}
+@media (min-width: 900px) {
+  .work-section .project-card-patriviz .ledger {
+    grid-column: 2;
+  }
+  .project-card-patriviz .project-card-info {
+    grid-row: span 2;
+  }
+}
+.work-section .project-card .ledger {
+  margin-top: calc(-1 * clamp(1.25rem, 3vw, 2.75rem));
+}
+
+.work-section .project-art {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.signed-word {
+  position: relative;
+  display: inline-block;
+}
+.signed-word svg {
+  position: absolute;
+  inset: auto 0 -0.13em;
+  width: 100%;
+  height: 0.18em;
+  overflow: visible;
+}
+.signed-word path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+
+.spread-title > span {
+  transform-origin: left center;
+}

@@ -1,0 +1,679 @@
+---
+import {
+  euros,
+  timeFraction,
+  comparisonMaximum,
+  valuations as history,
+  latestValuation as latest,
+  valuationDate as date,
+  valuationPeriod,
+} from "../lib/patriviz";
+const series = [
+  { id: "total", label: "Patrimoine total", color: "#47dfb5" },
+  {
+    id: "pea",
+    label: "PEA Bourse Direct",
+    color: "#bca9ff",
+    dash: "7 4",
+  },
+  {
+    id: "life",
+    label: "Assurance-vie Linxea Spirit",
+    color: "#ffbf7e",
+    dash: "2 4",
+  },
+  {
+    id: "cto",
+    label: "CTO Fortuneo",
+    color: "#87c9ff",
+    dash: "9 3 2 3",
+  },
+] as const;
+const initiallyVisible = new Set(["total", "pea", "life"]);
+const width = 480;
+const height = 180;
+const scale = [comparisonMaximum, 250000, 150000, 50000, 0];
+const y = (value: number) => height * (1 - value / scale[0]);
+const middleDate = history[Math.floor(history.length / 2)].date;
+const shortMonth = new Intl.DateTimeFormat("fr-FR", {
+  month: "short",
+  timeZone: "UTC",
+});
+const start = Date.parse(history[0].date);
+const end = Date.parse(latest.date);
+const dateProgress = (date: string) =>
+  timeFraction(date, history[0].date, latest.date);
+const x = (date: string) => 2 + dateProgress(date) * (width - 4);
+const points = (column: (typeof series)[number]["id"]) =>
+  history.map((row) => [x(row.date), y(row[column])].join(",")).join(" ");
+---
+
+<section
+  class="comparison"
+  aria-labelledby="comparison-title"
+  data-patriviz-demo
+>
+  <div class="comparison-heading">
+    <h3 id="comparison-title">Évolution du patrimoine</h3>
+    <p>Données fictives · {valuationPeriod}</p>
+  </div>
+
+  <div class="chart">
+    <div class="chart-scale" aria-hidden="true">
+      {scale.map((value) => (
+        <span style={"--axis-offset: " + (y(value) / height) * 100 + "%"}>
+          {value / 1000} k€
+        </span>
+      ))}
+    </div>
+    <div class="chart-plot" data-plot data-motion-scene="chart">
+      <label class="sr-only" for="comparison-date">
+        Date des valorisations
+      </label>
+      <input
+        class="sr-only"
+        id="comparison-date"
+        type="range"
+        min="0"
+        max={history.length - 1}
+        value={history.length - 1}
+        aria-valuetext={date.format(end) + " : " + euros.format(latest.total)}
+      />
+      <svg
+        viewBox={"0 0 " + width + " " + height}
+        preserveAspectRatio="none"
+        role="img"
+        aria-labelledby="comparison-chart-title"
+      >
+        <title id="comparison-chart-title">Valorisations en euros · {valuationPeriod}</title>
+        {scale.map((value) => (
+          <line x1="0" x2={width} y1={y(value)} y2={y(value)} />
+        ))}
+        <g data-chart-ink>
+          {series.map((item) => (
+            <polyline
+              points={points(item.id)}
+              stroke={item.color}
+              stroke-dasharray={"dash" in item ? item.dash : undefined}
+              vector-effect="non-scaling-stroke"
+              data-line={item.id}
+              class:list={[!initiallyVisible.has(item.id) && "is-hidden"]}
+            />
+          ))}
+        </g>
+      </svg>
+      {history.map((row) => {
+        const position = (x(row.date) / width) * 100;
+        const label = date.format(Date.parse(row.date));
+        return (
+          <div
+            class:list={[
+              "chart-observation",
+              position > 50 && "chart-observation-end",
+            ]}
+            style={"--point-x: " + position + "%"}
+            data-observation
+            data-position={position}
+            data-date={label}
+            aria-hidden="true"
+            hidden
+          >
+            <span class="chart-cursor"></span>
+            {series.map((item) => (
+              <span
+                class:list={[
+                  "chart-marker",
+                  !initiallyVisible.has(item.id) && "is-hidden",
+                ]}
+                data-sample-series={item.id}
+                style={
+                  "--point-y: " +
+                  (y(row[item.id]) / height) * 100 +
+                  "%; --series-color: " +
+                  item.color
+                }
+              ></span>
+            ))}
+            <div class="chart-tooltip">
+              <strong>{label}</strong>
+              <dl>
+                {series.map((item) => (
+                  <div
+                    class:list={[!initiallyVisible.has(item.id) && "is-hidden"]}
+                    data-sample-series={item.id}
+                    data-spoken-value={
+                      item.label + " : " + euros.format(row[item.id])
+                    }
+                    style={"--series-color: " + item.color}
+                  >
+                    <dt>{item.label}</dt>
+                    <dd>{euros.format(row[item.id])}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+    <div class="chart-dates" aria-hidden="true">
+      <span>
+        {shortMonth.format(start)} {history[0].date.slice(0, 4)}
+      </span>
+      <span style={"--date-offset: " + dateProgress(middleDate) * 100 + "%"}>
+        {shortMonth.format(Date.parse(middleDate))}
+      </span>
+      <span>{shortMonth.format(end)}</span>
+    </div>
+  </div>
+
+  <fieldset class="comparison-control">
+    <legend>
+      <span data-static>Légende du graphique</span>
+      <span data-interactive>Courbes à afficher</span>
+    </legend>
+    <p class="reading-date" aria-hidden="true" data-reading-date>
+      Valeurs au {date.format(end)}
+    </p>
+    <ul class="comparison-legend" aria-label={"Valeurs au " + date.format(end)}>
+      {series.map((item) => (
+        <li>
+          {item.id !== "total" && (
+            <input
+              id={"compare-" + item.id}
+              type="checkbox"
+              value={item.id}
+              checked={initiallyVisible.has(item.id)}
+            />
+          )}
+          <svg width="18" height="8" aria-hidden="true">
+            <line
+              x1="0"
+              x2="18"
+              y1="4"
+              y2="4"
+              stroke={item.color}
+              stroke-width="2"
+              stroke-dasharray={"dash" in item ? item.dash : undefined}
+            />
+          </svg>
+          {item.id === "total" ? (
+            <span>{item.label}</span>
+          ) : (
+            <label for={"compare-" + item.id}>{item.label}</label>
+          )}
+          <strong data-legend-series={item.id}>
+            {euros.format(latest[item.id])}
+          </strong>
+        </li>
+      ))}
+    </ul>
+  </fieldset>
+</section>
+
+<script>
+  const demo = document.querySelector<HTMLElement>("[data-patriviz-demo]");
+  const options = demo?.querySelectorAll<HTMLInputElement>(
+    "input[type=checkbox]",
+  );
+  const plot = demo?.querySelector<HTMLElement>("[data-plot]");
+  const dateControl =
+    plot?.querySelector<HTMLInputElement>("input[type=range]");
+  const observations = Array.from(
+    plot?.querySelectorAll<HTMLElement>("[data-observation]") ?? [],
+  );
+  const positions = observations.map((observation) =>
+    Number(observation.dataset.position),
+  );
+  const compact = matchMedia("(max-width: 640px), (pointer: coarse)");
+  const legend = demo?.querySelector(".comparison-legend");
+  const readingDate = demo?.querySelector("[data-reading-date]");
+  const amounts = demo?.querySelectorAll<HTMLElement>("[data-legend-series]");
+  const updateLegend = (observation?: HTMLElement) => {
+    const sample = observation ?? observations.at(-1);
+    if (!sample || !legend || !readingDate) return;
+    const label = "Valeurs au " + sample.dataset.date;
+    legend.setAttribute("aria-label", label);
+    readingDate.textContent = label;
+    for (const amount of amounts ?? []) {
+      const reading = sample.querySelector(
+        '[data-sample-series="' + amount.dataset.legendSeries + '"] dd',
+      );
+      if (reading) amount.textContent = reading.textContent;
+    }
+  };
+  let active: HTMLElement | undefined;
+
+  const selectDate = (index: number, visible = true) => {
+    const observation = observations[index];
+    if (!observation || !dateControl) return;
+    if (active) active.hidden = true;
+    active = visible ? observation : undefined;
+    if (compact.matches) updateLegend(observation);
+    const values = Array.from(
+      observation.querySelectorAll<HTMLElement>(
+        "[data-spoken-value]:not(.is-hidden)",
+      ),
+      (row) => row.dataset.spokenValue,
+    ).join(". ");
+    dateControl.value = String(index);
+    dateControl.setAttribute(
+      "aria-valuetext",
+      observation.dataset.date + ". " + values,
+    );
+    observation.hidden = !visible;
+  };
+
+  const hideObservation = () => selectDate(observations.length - 1, false);
+
+  const inspectPointer = (event: PointerEvent) => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest(".chart-tooltip")
+    )
+      return;
+    const bounds = plot?.getBoundingClientRect();
+    if (!bounds || !bounds.width) return;
+    const position = ((event.clientX - bounds.left) / bounds.width) * 100;
+    const index = positions.reduce(
+      (nearest, point, candidate) =>
+        Math.abs(point - position) < Math.abs(positions[nearest] - position)
+          ? candidate
+          : nearest,
+      0,
+    );
+    if (active !== observations[index]) selectDate(index);
+  };
+
+  if (dateControl && plot) {
+    compact.addEventListener("change", () =>
+      updateLegend(compact.matches ? active : undefined),
+    );
+    dateControl.addEventListener("focus", () =>
+      selectDate(dateControl.valueAsNumber),
+    );
+    dateControl.addEventListener("input", () =>
+      selectDate(dateControl.valueAsNumber),
+    );
+    dateControl.addEventListener("blur", hideObservation);
+    plot.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "mouse") inspectPointer(event);
+    });
+    plot.addEventListener("pointerdown", inspectPointer);
+    plot.addEventListener("pointerleave", (event) => {
+      if (
+        event.pointerType === "mouse" &&
+        document.activeElement !== dateControl
+      )
+        hideObservation();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") hideObservation();
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (event.target instanceof Node && !demo?.contains(event.target))
+        hideObservation();
+    });
+  }
+
+  for (const option of options ?? []) {
+    const line = demo?.querySelector('[data-line="' + option.value + '"]');
+    const samples = plot?.querySelectorAll(
+      '[data-sample-series="' + option.value + '"]',
+    );
+    const updateLine = () => {
+      line?.classList.toggle("is-hidden", !option.checked);
+      samples?.forEach((sample) =>
+        sample.classList.toggle("is-hidden", !option.checked),
+      );
+      if (dateControl) selectDate(dateControl.valueAsNumber, Boolean(active));
+    };
+    option.addEventListener("change", updateLine);
+    updateLine();
+  }
+  if (dateControl && plot && observations.length)
+    demo?.setAttribute("data-enhanced", "");
+</script>
+
+<style>
+  .comparison {
+    --chart-text: #f1f5f7;
+    --chart-muted: #a7bbc3;
+    --chart-border: #344a52;
+    color-scheme: dark;
+    min-width: 0;
+    padding: clamp(1.125rem, 3.2vw, 2rem);
+    border: 1px solid var(--chart-border);
+    border-radius: 1.4rem;
+    background: #101e24;
+    color: var(--chart-text);
+  }
+
+  .comparison:not([data-enhanced]) :is(input, [data-interactive]),
+  .comparison[data-enhanced] [data-static] {
+    display: none;
+  }
+  .comparison:not([data-enhanced]) label {
+    cursor: default;
+  }
+
+  .comparison-heading h3 {
+    margin: 0;
+    font-size: clamp(1.2rem, 2.2vw, 1.5rem);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .comparison-heading p {
+    margin: 0.35rem 0 0;
+    color: var(--chart-muted);
+    font-size: 0.875rem;
+  }
+
+  .chart {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.5rem;
+    margin-top: 1.75rem;
+    color: var(--chart-muted);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chart-scale {
+    position: relative;
+    min-width: 3.25rem;
+  }
+
+  .chart-scale span {
+    position: absolute;
+    inset-block-start: var(--axis-offset);
+    inset-inline-end: 0;
+    transform: translateY(-50%);
+    white-space: nowrap;
+  }
+
+  .chart-plot {
+    position: relative;
+    min-width: 0;
+  }
+
+  .chart-plot:focus-within {
+    outline: 2px solid #47dfb5;
+    outline-offset: 4px;
+  }
+
+  .chart-plot > svg {
+    display: block;
+    width: 100%;
+    height: clamp(8rem, 22vw, 13.5rem);
+    overflow: visible;
+  }
+
+  .chart-plot > svg line {
+    stroke: var(--chart-border);
+    vector-effect: non-scaling-stroke;
+  }
+
+  .chart polyline {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .chart .is-hidden:not([data-line]) {
+    display: none;
+  }
+
+  .chart polyline.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .chart polyline {
+      transition:
+        opacity 160ms ease,
+        visibility 0s;
+    }
+
+    .chart polyline.is-hidden {
+      transition-delay: 0s, 160ms;
+    }
+  }
+
+  .chart-observation {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .chart-cursor,
+  .chart-marker {
+    position: absolute;
+    inset-inline-start: var(--point-x);
+  }
+
+  .chart-cursor {
+    inset-block: 0;
+    border-inline-start: 1px dashed var(--chart-muted);
+  }
+
+  .chart-marker {
+    inset-block-start: var(--point-y);
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--series-color);
+    transform: translate(-50%, -50%);
+  }
+
+  .chart-tooltip {
+    --tooltip-width: 14rem;
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 0.6rem;
+    inset-inline-start: clamp(
+      0px,
+      calc(var(--point-x) + 0.65rem),
+      max(0px, 100% - var(--tooltip-width))
+    );
+    width: min(100%, var(--tooltip-width));
+    padding: 0.65rem;
+    border: 1px solid var(--chart-border);
+    border-radius: 0.65rem;
+    background: #101e24;
+    color: var(--chart-text);
+    pointer-events: auto;
+    box-shadow: 0 0.35rem 1rem #0005;
+  }
+
+  .chart-observation-end .chart-tooltip {
+    inset-inline-start: clamp(
+      0px,
+      calc(var(--point-x) - var(--tooltip-width) - 0.65rem),
+      max(0px, 100% - var(--tooltip-width))
+    );
+  }
+
+  .chart-tooltip dl {
+    margin: 0.35rem 0 0;
+  }
+  .chart-tooltip dl > div:not(.is-hidden) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.3rem;
+    align-items: baseline;
+  }
+  .chart-tooltip dt::before {
+    display: inline-block;
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-inline-end: 0.3rem;
+    border-radius: 50%;
+    background: var(--series-color);
+    content: "";
+  }
+  .chart-tooltip dd {
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .chart-dates {
+    position: relative;
+    grid-column: 2;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .chart-dates span:nth-child(2) {
+    position: absolute;
+    inset-inline-start: var(--date-offset);
+    transform: translateX(-50%);
+  }
+
+  .comparison-legend {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    font-size: 0.875rem;
+    list-style: none;
+  }
+
+  .comparison-legend li {
+    display: grid;
+    grid-template-columns: 1rem 18px minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 2.25rem;
+    gap: 0.4rem;
+  }
+
+  .comparison-legend svg {
+    grid-column: 2;
+  }
+
+  .comparison-legend input:not(:checked) + svg {
+    opacity: 0.45;
+  }
+
+  .comparison-legend strong {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .comparison-control {
+    container-type: inline-size;
+    margin: 1.25rem 0 0;
+    min-width: 0;
+  }
+
+  @container (max-width: 13.5rem) {
+    .comparison-legend li {
+      grid-template-columns: 1rem 18px minmax(0, 1fr);
+      row-gap: 0;
+      padding-block: 0.25rem;
+    }
+    .comparison-legend strong {
+      grid-column: 1/-1;
+      white-space: normal;
+      text-align: right;
+    }
+    .comparison-control label {
+      min-height: auto;
+    }
+  }
+  .comparison-control legend {
+    margin-block-end: 0.65rem;
+    color: var(--chart-muted);
+    font-size: 0.875rem;
+  }
+
+  .comparison-control label {
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+    cursor: pointer;
+  }
+
+  @media (min-width: 1050px) {
+    .comparison {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.43fr);
+      column-gap: clamp(1.25rem, 3vw, 3rem);
+      align-items: start;
+    }
+
+    .comparison-heading {
+      grid-column: 1 / -1;
+    }
+
+    .chart-plot > svg {
+      height: clamp(15rem, 24vw, 22rem);
+    }
+
+    .comparison-control {
+      margin-top: 1.75rem;
+      padding-inline-start: clamp(0.9rem, 2vw, 2rem);
+      border-inline-start: 1px solid var(--chart-border);
+    }
+  }
+
+  .reading-date {
+    display: none;
+  }
+  @media (max-width: 640px), (pointer: coarse) {
+    .chart-tooltip {
+      display: none;
+    }
+    .reading-date {
+      display: block;
+      margin: 0 0 0.4rem;
+      color: var(--chart-muted);
+      font-size: 0.85rem;
+    }
+    .comparison-control label {
+      min-height: 2.75rem;
+    }
+  }
+
+  .comparison-control input {
+    display: grid;
+    width: 1rem;
+    height: 1rem;
+    appearance: none;
+    place-content: center;
+    border: 1px solid #718a93;
+    border-radius: 0.25rem;
+    cursor: pointer;
+  }
+
+  .comparison-control input:checked {
+    border-color: var(--chart-text);
+    background: var(--chart-text);
+  }
+
+  .comparison-control input:checked::after {
+    width: 0.55rem;
+    height: 0.3rem;
+    border: solid #101e24;
+    border-width: 0 0 2px 2px;
+    transform: translateY(-0.06rem) rotate(-45deg);
+    content: "";
+  }
+
+  .comparison-control input:focus-visible {
+    outline: 2px solid #47dfb5;
+    outline-offset: 3px;
+  }
+
+  @media (forced-colors: active) {
+    .comparison-control input {
+      appearance: auto;
+    }
+
+    .comparison-control input:checked::after {
+      display: none;
+    }
+  }
+</style>

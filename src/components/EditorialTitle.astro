@@ -1,0 +1,31 @@
+---
+interface Props {
+  lines: string[];
+  accentLast?: boolean;
+  typeset?: boolean;
+}
+
+const { lines, accentLast = false, typeset = false } = Astro.props;
+---
+
+<h1 class="editorial-title">
+  {lines.map((line, index) => (
+    <span class="title-mask" style={{ "--line": index }}>
+      <span
+        class:list={[
+          accentLast && index === lines.length - 1 && "title-accent",
+        ]}
+      >
+        {typeset
+          ? line.split(" ").map((word, i) => (
+              <>
+                <span class="type-cell">
+                  <span style={{ "--word": i }}>{word}</span>
+                </span>{" "}
+              </>
+            ))
+          : line}
+      </span>{" "}
+    </span>
+  ))}
+</h1>

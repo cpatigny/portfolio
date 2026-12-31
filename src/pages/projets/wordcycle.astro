@@ -1,0 +1,701 @@
+---
+import { card, expression } from "../../lib/wordcycle";
+import LinkIcon from "../../components/LinkIcon.astro";
+import { Image } from "astro:assets";
+import shareImage from "../../assets/social/wordcycle-center.jpg";
+import chest from "../../assets/projects/wordcycle-chest-common.webp";
+import farm from "../../assets/projects/wordcycle-farm.webp";
+import ContactPanel from "../../components/ContactPanel.astro";
+import ReadingControl from "../../components/ReadingControl.astro";
+import PhraseProof from "../../components/PhraseProof.astro";
+import Layout from "../../layouts/Layout.astro";
+import ProjectMasthead from "../../components/ProjectMasthead.astro";
+import ProjectScreenshot from "../../components/ProjectScreenshot.astro";
+import WordcycleMiniDemo from "../../components/WordcycleMiniDemo.astro";
+import WordcycleSentenceDemo from "../../components/WordcycleSentenceDemo.astro";
+import { projects, nextStudy } from "../../config/projects";
+import "../../styles/case-study.css";
+const project = "wordcycle";
+---
+
+<Layout
+  title="Wordcycle — mémoriser le vocabulaire dans les deux sens | Clément Patigny"
+  description="Reconnaître un mot en anglais et le retrouver en parlant demandent deux entraînements différents. Essayez les cartes de révision et l’Atelier de Wordcycle."
+  image={shareImage}
+  imageAlt="Wordcycle, les bons mots au bon moment. Une carte de révision montre la traduction « Avoir hâte de » et son exemple."
+>
+  <ProjectMasthead
+    project={project}
+    category="Application web · Apprentissage"
+    subtitle="Les bons mots au bon moment."
+    description="J’ai conçu deux calendriers pour chaque mot. Reconnaître une expression en anglais et la retrouver en parlant demandent deux entraînements différents."
+    actionHref="#wordcycle-atelier"
+    actionLabel="Essayer l’Atelier"
+  >
+    <ProjectScreenshot project={project} placement="project" />
+    <div class="case-cover-companion" aria-hidden="true">
+      <span class="revision-tab">
+        Mission du jour <i>→</i> Révision
+      </span>
+      <div class="revision-card">
+        <div class="revision-prompt" lang="en">
+          {card.question}
+        </div>
+        <ProjectScreenshot
+          project={project}
+          placement="support"
+          loading="eager"
+        />
+      </div>
+    </div>
+  </ProjectMasthead>
+
+  <section class="case-overview case-reading section-pad" id="parcours">
+    <div class="page-wrap case-overview-grid">
+      <div>
+        <h2>Réviser ce qu’il reste à apprendre.</h2>
+      </div>
+      <div class="case-prose">
+        <p>
+          Dans Wordcycle, chaque terme donne deux cartes : anglais vers français
+          et français vers anglais. Les deux sens progressent indépendamment.
+        </p>
+        <p>
+          L’accueil rassemble les cartes à revoir et les nouvelles cartes. Une
+          mission peut contenir 10, 20 ou 30 cartes ; il est aussi possible de
+          réviser librement.
+        </p>
+        <div class="fact-list" data-motion-scene="facts">
+          <div>
+            <span>Type</span>
+            <strong>Application web privée et PWA</strong>
+          </div>
+          <div>
+            <span>Accès</span>
+            <strong>Sur invitation, avec une démo publique</strong>
+          </div>
+          <div>
+            <span>Parcours</span>
+            <strong>Cartes, exercices et suivi de progression</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section
+    class="case-feature case-chapter case-review section-pad"
+    aria-labelledby="wordcycle-review"
+  >
+    <div class="page-wrap">
+      <div class="case-chapter-head" data-motion-scene="chapter">
+        <h2 id="wordcycle-review">
+          Un geste simple&nbsp;: retourner la carte.
+        </h2>
+        <p>
+          Retournez la carte, puis indiquez si le mot vous est revenu. Observez
+          le prochain rappel.
+        </p>
+      </div>
+      <div class="recall-workbench">
+        <div class="review-stage">
+          <WordcycleMiniDemo />
+        </div>
+        <div class="recall-book">
+          <div class="recall-caption">
+            <h3>Un terme, deux rappels.</h3>
+            <p>
+              Votre réponse règle le rappel anglais → français. Le retour dans
+              l’autre sens garde son propre rythme.
+            </p>
+          </div>
+          <div class="case-direction-pair" data-motion-scene="recall">
+            <dl class="case-example-directions">
+              <div>
+                <dt>
+                  <span>Anglais</span>
+                  <i aria-hidden="true">→</i>
+                  <span>français</span>
+                </dt>
+                <dd lang="en">{card.question}</dd>
+                <dd>
+                  <span data-recall-label>À essayer</span>
+                  <span class="recall-scale" aria-hidden="true">
+                    {Array.from({ length: 9 }, () => (
+                      <i></i>
+                    ))}
+                    <span class="recall-interval">
+                      <b></b>
+                    </span>
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <span>Français</span>
+                  <i aria-hidden="true">→</i>
+                  <span>anglais</span>
+                </dt>
+                <dd>{card.answer}</dd>
+                <dd>
+                  Rappel plus tôt
+                  <span class="recall-scale" aria-hidden="true">
+                    {Array.from({ length: 9 }, () => (
+                      <i></i>
+                    ))}
+                    <span class="recall-interval">
+                      <b></b>
+                    </span>
+                  </span>
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section
+    class="case-feature case-chapter case-atelier section-pad"
+    aria-labelledby="wordcycle-atelier"
+  >
+    <div class="page-wrap">
+      <div class="case-chapter-head" data-motion-scene="chapter">
+        <h2 id="wordcycle-atelier">Pratiquer dans l’Atelier.</h2>
+        <p>
+          L’Atelier propose de reconstruire ou compléter une phrase, d’associer
+          des mots à leurs traductions et de distinguer des expressions proches.
+          Les confusions relevées dans ce dernier exercice reviennent en
+          priorité lors d’un prochain entraînement.
+        </p>
+      </div>
+      <div class="case-workbench">
+        <WordcycleSentenceDemo />
+        <aside class="atelier-note" aria-labelledby="atelier-ai-title">
+          <h3 id="atelier-ai-title" class="atelier-ai">
+            L’IA pour préparer les exercices
+          </h3>
+          <p>
+            Dans Wordcycle, l’IA propose des exemples bilingues. La personne qui
+            prépare l’exercice les relit, les corrige et choisit l’expression à
+            masquer.
+          </p>
+          <p>
+            OpenAI peut aussi suggérer une explication pour distinguer deux mots
+            proches. Ici, vous pouvez essayer un exercice déjà préparé.
+          </p>
+          <figure class="cloze-proof" data-motion-scene="cloze">
+            <figcaption>Du texte à l’exercice</figcaption>
+            <p lang="en">
+              I{" "}
+              <span class="cloze-slot">
+                <span class="cloze-expression">{expression}</span>
+                <span class="cloze-blank">
+                  <span aria-hidden="true">…</span>
+                  <span class="sr-only">blank</span>
+                </span>
+              </span>{" "}
+              seeing you.
+            </p>
+            <p class="cloze-translation">{card.translation}</p>
+            <ReadingControl label="Masquer l’expression" />
+          </figure>
+          <details class="phrase-detail">
+            <summary>Retrouver l’expression dans sa phrase</summary>
+            <PhraseProof />
+          </details>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-details case-growth section-pad">
+    <div class="page-wrap">
+      <div class="section-heading">
+        <h2>Garder l’envie de revenir.</h2>
+      </div>
+      <div class="case-points wordcycle-practice-points">
+        <article>
+          <h3>Suivre sa maîtrise</h3>
+          <p>
+            Les niveaux montrent quelles cartes restent à consolider. Les ligues
+            tiennent compte du sens le moins bien retenu pour chaque terme.
+          </p>
+        </article>
+        <article>
+          <h3>Récompenser la régularité</h3>
+          <p>
+            Les cartes arrivées à échéance rapportent de l’expérience et des
+            pièces, même en cas d’oubli. Un objectif aide à entretenir une série
+            de jours de pratique.
+          </p>
+        </article>
+        <article>
+          <h3>Faire évoluer son village</h3>
+          <p>
+            Les révisions débloquent des coffres à certains paliers. Leurs
+            matériaux permettent de construire une ferme ou un moulin, puis
+            d’échanger les productions au marché. Les succès récompensent aussi
+            des étapes comme retrouver une carte après plusieurs oublis.
+          </p>
+        </article>
+      </div>
+      <div
+        class="village-example"
+        aria-labelledby="wordcycle-village"
+        role="group"
+      >
+        <h3 id="wordcycle-village">Une session fait avancer le village</h3>
+        <ol class="village-steps" data-motion-scene="village">
+          <li>
+            <svg
+              class="village-trail"
+              viewBox="0 0 110 48"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                class="trail-across"
+                d="M2 32C28 33 32 5 54 12S80 44 108 18"
+              />
+              <path class="trail-down" d="M30 0C95 13 12 32 35 48" />
+            </svg>
+            <span class="village-glyph" aria-hidden="true">
+              <svg class="review-pack" viewBox="0 0 174 124" focusable="false">
+                {Array.from({ length: 8 }, (_, index) => (
+                  <g
+                    transform={
+                      "translate(" +
+                      (4 + index * 12) +
+                      " " +
+                      (24 - index * 2.7) +
+                      ")"
+                    }
+                  >
+                    <g class="revision-slip">
+                      <rect
+                        x="1"
+                        y="1"
+                        width="79"
+                        height="93"
+                        rx="4"
+                        fill={index === 7 ? "#f8edd9" : "#cda672"}
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                      />
+                      <path
+                        d="M7 11h7M7 15h4"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.4"
+                      />
+                      {index === 7 && (
+                        <text x="42" y="75" text-anchor="middle">
+                          8
+                        </text>
+                      )}
+                    </g>
+                  </g>
+                ))}
+              </svg>
+            </span>
+            <strong>8 cartes révisées</strong>
+            <span>Le premier palier du jour sur les cartes à échéance.</span>
+          </li>
+          <li>
+            <svg
+              class="village-trail"
+              viewBox="0 0 110 48"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                class="trail-across"
+                d="M2 32C28 33 32 5 54 12S80 44 108 18"
+              />
+              <path class="trail-down" d="M30 0C95 13 12 32 35 48" />
+            </svg>
+            <span class="village-glyph" aria-hidden="true">
+              <Image
+                src={chest}
+                alt=""
+                width={148}
+                widths={[148, 296]}
+                sizes="148px"
+                loading="lazy"
+              />
+            </span>
+            <strong>Un coffre commun</strong>
+            <span>Il contient notamment du bois et de la pierre.</span>
+          </li>
+          <li>
+            <span class="village-glyph" aria-hidden="true">
+              <Image
+                src={farm}
+                alt=""
+                width={170}
+                widths={[170, 324]}
+                sizes="170px"
+                loading="lazy"
+              />
+            </span>
+            <strong>De quoi bâtir une ferme</strong>
+            <span>
+              On accumule les matériaux pour construire ou améliorer les
+              bâtiments.
+            </span>
+          </li>
+        </ol>
+        <a
+          class="text-link"
+          href={projects.wordcycle.external.href + "/village"}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Explorer le village dans la démo <LinkIcon kind="external" />
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section
+    class="case-overview case-reading case-conception section-pad"
+    aria-labelledby="wordcycle-conception"
+  >
+    <div class="page-wrap case-overview-grid">
+      <h2 id="wordcycle-conception">Ce que j’ai conçu et développé</h2>
+      <div class="case-prose">
+        <p>
+          <strong>Une session qu’on peut reprendre.</strong>
+          J’ai choisi d’enregistrer chaque réponse au fil de la révision. On
+          peut interrompre une mission et la reprendre sans perdre les réponses
+          déjà données. Les exercices de l’Atelier permettent de pratiquer
+          autrement, sans modifier la maîtrise des cartes.
+        </p>
+        <dl class="fact-list" data-motion-scene="facts">
+          <div>
+            <dt>Organisation</dt>
+            <dd>Decks, exemples bilingues et import JSON</dd>
+          </div>
+          <div>
+            <dt>Technique</dt>
+            <dd>
+              Next.js, PostgreSQL et Prisma. Redis limite la fréquence des
+              tentatives de connexion et des requêtes qui modifient les données.
+            </dd>
+          </div>
+          <div>
+            <dt>À essayer</dt>
+            <dd>
+              Retourner une carte, puis reconstruire une phrase dans l’Atelier
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <ContactPanel
+    title="Un outil"
+    accent="en tête ?"
+    description="Écrivez-moi ce que vous faites aujourd’hui et le geste que vous aimeriez simplifier."
+    nextStudy={nextStudy(project)}
+  />
+</Layout>
+
+<style>
+  .recall-workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.78fr);
+    align-items: center;
+    gap: clamp(1.3rem, 4vw, 4rem);
+  }
+  .recall-workbench .case-example-directions {
+    grid-template-columns: 1fr;
+  }
+  .recall-workbench .case-example-directions > div {
+    gap: 0.45rem;
+    padding: clamp(0.85rem, 2vw, 1.6rem);
+  }
+  .recall-workbench .case-example-directions > div + div {
+    border-inline: 0;
+    border-top: 1px dashed #99744e;
+  }
+  .recall-workbench .case-example-directions dd:first-of-type {
+    font-size: clamp(1.7rem, 3vw, 3rem);
+  }
+  .recall-workbench .recall-scale {
+    margin-top: 0.65rem;
+  }
+  @media (max-width: 760px) {
+    .recall-workbench {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .recall-workbench .recall-caption {
+      margin: 0.25rem 0 1rem;
+    }
+    .recall-workbench .case-example-directions {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .recall-workbench .case-example-directions > div + div {
+      border-top: 0;
+      border-left: 1px dashed #99744e;
+    }
+    .recall-workbench .case-example-directions dt {
+      flex-wrap: wrap;
+      gap: 0.1rem 0.25rem;
+    }
+    .recall-workbench .case-example-directions dd:first-of-type {
+      font-size: clamp(1.55rem, 6.8vw, 2.4rem);
+    }
+  }
+  .phrase-detail {
+    margin-top: 1.3rem;
+  }
+  .phrase-detail summary {
+    cursor: pointer;
+    padding-block: 0.7rem;
+    font-weight: 600;
+  }
+  [data-recall-label] {
+    display: block;
+    min-height: 2lh;
+  }
+  .recall-caption {
+    margin: clamp(1.75rem, 4vw, 4rem) 0 1.2rem;
+  }
+  .recall-caption h3 {
+    font: 400 clamp(2rem, 4vw, 4rem)/1 var(--site-serif);
+  }
+  .recall-caption p {
+    margin-top: 0.55rem;
+    max-width: 62ch;
+  }
+  .case-direction-pair {
+    --reading-interval: 50%;
+  }
+  .case-direction-pair[data-recall="known"] {
+    --reading-interval: 87.5%;
+  }
+  .case-direction-pair[data-recall="again"] {
+    --reading-interval: 25%;
+  }
+  .case-direction-pair
+    .case-example-directions
+    > div:first-child
+    .recall-interval {
+    width: var(--reading-interval);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .case-example-directions > div:first-child .recall-interval {
+      transition: width 650ms cubic-bezier(0.47, 0.02, 0.15, 1);
+    }
+  }
+  .revision-tab {
+    position: relative;
+    display: table;
+    margin-left: auto;
+    margin-right: 5%;
+    padding: 0.4em 1em;
+    border-radius: 0.4em 0.4em 0 0;
+    background: #f1d09f;
+    color: #512535;
+    font:
+      600 clamp(0.72rem, 1vw, 0.94rem)/1.15 "Hanken Grotesk Variable",
+      sans-serif;
+  }
+  .revision-tab i {
+    display: inline-block;
+    margin-inline: 0.4em;
+    font-style: normal;
+  }
+  .cloze-proof {
+    margin: 1.55rem 0 0;
+    padding: 1.2rem clamp(1rem, 2vw, 1.8rem) 0.6rem;
+    background: #f8eedf;
+    color: var(--site-ink);
+    border-inline-start: 3px solid #ac7952;
+  }
+  .cloze-proof figcaption {
+    font-size: 0.84rem;
+    font-weight: 650;
+  }
+  .cloze-proof p[lang] {
+    font: 400 clamp(1.7rem, 2.7vw, 3rem)/1.15 var(--site-serif);
+    margin: 0.6rem 0 0.45rem;
+  }
+  .cloze-slot {
+    display: inline-grid;
+    vertical-align: baseline;
+    line-height: 1.02;
+    border-bottom: 2px solid #9b6949;
+    color: #752e44;
+  }
+  .cloze-slot span {
+    grid-area: 1/1;
+  }
+  .cloze-blank {
+    visibility: hidden;
+    text-align: center;
+  }
+  .cloze-proof:has(input:checked) .cloze-expression {
+    visibility: hidden;
+  }
+  .cloze-proof:has(input:checked) .cloze-blank {
+    visibility: visible;
+  }
+  .cloze-translation {
+    font-size: 0.9rem;
+  }
+  .cloze-proof :global(.reading-control) {
+    margin-top: 0.55rem;
+  }
+  .atelier-ai {
+    margin-bottom: 0.6rem;
+    font-family: var(--site-serif);
+    font-size: clamp(1.9rem, 3vw, 2.8rem);
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  .case-points h3 {
+    margin-top: 0;
+  }
+
+  .village-example {
+    margin-top: clamp(2rem, 5vw, 4rem);
+    padding: clamp(1.1rem, 3vw, 2rem);
+    border-top: 1px solid var(--site-line);
+    background: var(--wordcycle-paper);
+  }
+
+  .village-example h3 {
+    margin: 0;
+    font-family: var(--site-serif);
+    font-size: clamp(2.1rem, 4vw, 3.75rem);
+    font-weight: 400;
+    line-height: 1.02;
+  }
+
+  .village-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 1rem;
+    margin-block: 1rem;
+    padding: 0;
+  }
+
+  .village-steps li {
+    display: grid;
+    align-content: start;
+    gap: 0.4rem;
+    padding: 0 0.75rem;
+  }
+
+  .village-steps li {
+    position: relative;
+  }
+  .village-trail {
+    position: absolute;
+    left: 71%;
+    top: clamp(3.2rem, 7vw, 6.6rem);
+    width: calc(58% + 1rem);
+    height: clamp(1.5rem, 3vw, 3rem);
+    overflow: visible;
+    pointer-events: none;
+  }
+  .village-trail path {
+    fill: none;
+    stroke: #977349;
+    stroke-width: 2;
+    stroke-dasharray: 1 6;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .trail-down {
+    display: none;
+  }
+  @media (min-width: 681px) {
+    .village-steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .village-steps li {
+      text-align: center;
+      justify-items: center;
+    }
+    .village-steps li .village-glyph {
+      justify-content: center;
+      width: 100%;
+    }
+  }
+  .village-steps .village-glyph {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: end;
+    justify-content: flex-start;
+    height: clamp(7.5rem, 13vw, 11rem);
+    margin-block: 0.9rem;
+  }
+  .village-glyph img {
+    max-width: 100%;
+    height: 100%;
+    width: auto;
+    object-fit: contain;
+    object-position: bottom;
+  }
+  .review-pack {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    color: var(--site-ink);
+    overflow: visible;
+  }
+  .review-pack text {
+    fill: currentColor;
+    font: italic 78px var(--site-serif);
+  }
+  @media (max-width: 680px) {
+    .village-steps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .village-steps li {
+      grid-template-columns: min(5.3rem, 27%) minmax(0, 1fr);
+      column-gap: 1rem;
+      align-content: center;
+      align-items: center;
+    }
+    .village-trail {
+      left: calc(min(5.3rem, 27%) / 2 + 0.4rem);
+      width: 0.9rem;
+      top: calc(50% + 1.45rem);
+      height: calc(50% - 0.2rem);
+    }
+    .trail-down {
+      display: block;
+    }
+    .trail-across {
+      display: none;
+    }
+    .village-steps .village-glyph {
+      grid-row: span 2;
+      height: 4.7rem;
+      align-items: center;
+      justify-content: center;
+    }
+    .village-steps li strong {
+      align-self: end;
+    }
+    .village-steps li > span:last-child {
+      align-self: start;
+    }
+  }
+  .village-steps span {
+    color: var(--site-muted);
+    font-size: 0.9rem;
+  }
+</style>

@@ -1,0 +1,598 @@
+---
+import LinkIcon from "../../components/LinkIcon.astro";
+import Layout from "../../layouts/Layout.astro";
+import shareImage from "../../assets/social/patriviz-center.jpg";
+import ProjectMasthead from "../../components/ProjectMasthead.astro";
+import ProjectScreenshot from "../../components/ProjectScreenshot.astro";
+import PatrivizMiniDemo from "../../components/PatrivizMiniDemo.astro";
+import PositionLedger from "../../components/PositionLedger.astro";
+import PatrivizConsolidation from "../../components/PatrivizConsolidation.astro";
+import PatrivizAccount from "../../components/PatrivizAccount.astro";
+import ContactPanel from "../../components/ContactPanel.astro";
+import {
+  euros,
+  signedEuros,
+  latestValuation,
+  peaValue,
+  netDeposits,
+  changes,
+  openingBalance,
+  valuationDate,
+} from "../../lib/patriviz";
+import { projects, nextStudy } from "../../config/projects";
+import "../../styles/case-study.css";
+
+const totalValue = latestValuation.total;
+const lastDate = valuationDate.format(Date.parse(latestValuation.date));
+const firstDate = valuationDate.format(Date.parse(openingBalance.date));
+const peaShare = peaValue / totalValue;
+const percentage = new Intl.NumberFormat("fr-FR", {
+  style: "percent",
+  maximumFractionDigits: 1,
+}).format(peaShare);
+const levels = [0];
+for (const { amount } of changes)
+  levels.push(levels[levels.length - 1] + amount);
+const variation = levels[levels.length - 1];
+const ceiling = Math.max(...levels);
+const bridge = changes.map(({ short, amount }, i) => ({
+  label: short,
+  start: levels[i],
+  end: levels[i + 1],
+  negative: amount < 0,
+}));
+bridge.push({ label: "Total", start: 0, end: variation, negative: false });
+const project = "patriviz";
+---
+
+<Layout
+  title="Patriviz — comprendre l’évolution de son patrimoine | Clément Patigny"
+  description="Votre patrimoine progresse. Quelle part vient de vos versements ou de vos placements ? Explorez le tableau de bord de Patriviz avec des données fictives."
+  image={shareImage}
+  imageAlt="Patriviz, comprendre son patrimoine. Le tableau de bord présente les indicateurs et la courbe d’évolution d’un patrimoine fictif."
+>
+  <ProjectMasthead
+    project={project}
+    category="Application web · Patrimoine"
+    subtitle="Mon patrimoine augmente-t-il parce que j’épargne ou parce que mes placements progressent ?"
+    description="J’ai conçu Patriviz pour suivre plusieurs comptes au même endroit et distinguer l’argent versé de ce que rapportent les placements."
+    actionHref="#patriviz-comparateur"
+    actionLabel="Comparer les comptes"
+    demoLabel="Voir la démo"
+  >
+    <ProjectScreenshot project={project} placement="project" />
+    <PatrivizAccount />
+  </ProjectMasthead>
+
+  <section
+    class="case-example case-attribution section-pad"
+    aria-labelledby="patriviz-example"
+  >
+    <div class="page-wrap attribution-grid">
+      <div class="case-example-copy">
+        <h2 id="patriviz-example">Ce qui a fait bouger la courbe.</h2>
+        <p class="attribution-amount">
+          <strong>{signedEuros.format(variation)}</strong>{" "}
+          <span>
+            entre le {firstDate} et le {lastDate}
+          </span>
+        </p>
+        <p>
+          Dans la démo, {euros.format(netDeposits.amount)} viennent des
+          versements nets. Les marchés et les revenus, après déduction des
+          frais, expliquent les {euros.format(variation - netDeposits.amount)}
+          restants.
+        </p>
+      </div>
+      <div class="case-example-panel" data-motion-scene="attribution">
+        <h3 class="case-breakdown-heading">Variation depuis le {firstDate}</h3>
+        <p class="case-breakdown-note">
+          Patrimoine fictif · {euros.format(openingBalance.total)} au départ →{" "}
+          {euros.format(totalValue)} à l’arrivée
+        </p>
+        <fieldset
+          class="contribution-bridge"
+          style={Object.fromEntries(
+            bridge.map(({ end }, i) => [
+              `--step-${i}`,
+              `${(100 * end) / ceiling}%`,
+            ]),
+          )}
+        >
+          <legend>Choisissez une étape pour lire le cumul.</legend>
+          {bridge.map(({ label, start, end, negative }, i) => (
+            <>
+              <label
+                class:list={[
+                  "bridge-column",
+                  negative && "deduction",
+                  i === changes.length && "net",
+                ]}
+                style={{
+                  "--column": i + 1,
+                  "--floor": (100 * Math.min(start, end)) / ceiling + "%",
+                  "--height": (100 * Math.abs(end - start)) / ceiling + "%",
+                  "--level": (100 * end) / ceiling + "%",
+                }}
+              >
+                <input
+                  type="radio"
+                  name="variation-step"
+                  value={label}
+                  checked={i === changes.length}
+                  aria-describedby={"balance-" + i}
+                />
+                <span class="bridge-plot" aria-hidden="true">
+                  <i class="bridge-bar"></i>
+                  {i < changes.length && <i class="bridge-join"></i>}
+                </span>
+                <span class="bridge-key">{label}</span>
+              </label>
+              <div id={"balance-" + i} class="bridge-reading">
+                <div>
+                  <small>{changes[i]?.label ?? "Variation totale"}</small>
+                  <strong>{signedEuros.format(end - start)}</strong>
+                </div>
+                {i < changes.length && (
+                  <p>
+                    Cumul <span>{euros.format(start)}</span> →{" "}
+                    <b>{euros.format(end)}</b>
+                  </p>
+                )}
+                <p>
+                  Patrimoine reconstitué{" "}
+                  <b>{euros.format(openingBalance.total + end)}</b>
+                </p>
+                {i === changes.length && (
+                  <p>Apports, marché et revenus, après déduction des frais.</p>
+                )}
+              </div>
+            </>
+          ))}
+          <div class="balance-scale" aria-hidden="true">
+            <span class="balance-ink"></span>
+            <i></i>
+          </div>
+          <div class="balance-caption" aria-hidden="true">
+            <span>Cumul depuis 0 €</span>
+            <span>{euros.format(ceiling)} avant frais</span>
+          </div>
+        </fieldset>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-overview case-reading section-pad" id="parcours">
+    <div class="page-wrap case-overview-grid">
+      <div>
+        <h2>Un tableau de bord pour plusieurs enveloppes.</h2>
+      </div>
+      <div class="case-prose">
+        <p>
+          Patriviz réunit plans d’épargne en actions (PEA), comptes-titres,
+          assurances-vie et portefeuilles crypto. Les montants sont saisis ou
+          importés sans connexion bancaire. La démo publique montre un
+          patrimoine fictif, sans exposer de données personnelles.
+        </p>
+        <p>
+          Le tableau de bord relie les valorisations, les mouvements, les
+          plus-values et la répartition des actifs pour donner plusieurs
+          lectures des mêmes données.
+        </p>
+        <div class="fact-list" data-motion-scene="facts">
+          <div>
+            <span>Type</span>
+            <strong>Application web privée</strong>
+          </div>
+          <div>
+            <span>Accès</span>
+            <strong>Sur invitation, avec une démo publique fictive</strong>
+          </div>
+          <div>
+            <span>Parcours</span>
+            <strong>Comptes, valorisations et analyses</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section
+    id="patriviz-comparateur"
+    class="case-feature case-chapter case-feature-patriviz section-pad"
+    aria-labelledby="patriviz-comparateur-title"
+  >
+    <div class="page-wrap">
+      <div class="case-chapter-head" data-motion-scene="chapter">
+        <h2 id="patriviz-comparateur-title">
+          Comparez vos comptes au patrimoine total.
+        </h2>
+        <p>
+          Le PEA et l’assurance-vie sont déjà affichés avec le patrimoine total.
+          Survolez ou touchez le graphique pour lire les valeurs à une date. Au
+          clavier, utilisez les flèches. Les cases sous le graphique permettent
+          de choisir les comptes.
+        </p>
+      </div>
+      <PatrivizMiniDemo />
+    </div>
+  </section>
+
+  <section
+    class="case-example case-chapter case-allocation section-pad"
+    aria-labelledby="patriviz-compte"
+  >
+    <div class="page-wrap case-feature-grid">
+      <div class="case-example-copy">
+        <h2 id="patriviz-compte">Du patrimoine total au détail d’un PEA.</h2>
+        <p>
+          La vue d’ensemble indique combien pèse le compte. Sa fiche montre
+          ensuite ce qui compose cette valeur, puis les opérations et les
+          valorisations qui alimentent son historique.
+        </p>
+        <p>
+          Patriviz vérifie la cohérence des opérations dans le temps. Par
+          exemple, il refuse de modifier un achat si les titres restants ne
+          suffisent plus à couvrir une vente déjà enregistrée.
+        </p>
+        <a
+          class="text-link"
+          href={projects.patriviz.external.href + "/comptes/demo-pea"}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Explorer le PEA fictif <LinkIcon kind="external" />
+        </a>
+      </div>
+      <div
+        class="case-example-panel account-preview"
+        data-motion-scene="account"
+      >
+        <div class="account-preview-total">
+          <span>Patrimoine fictif au {lastDate}</span>
+          <strong>{euros.format(totalValue)}</strong>
+        </div>
+        <div class="account-lens">
+          <div class="lens-label">
+            <strong>PEA Bourse Direct</strong>
+            <span>{percentage} du total</span>
+          </div>
+          <div class="lens-field" aria-hidden="true">
+            <i style={{ width: 100 * peaShare + "%" }}></i>
+          </div>
+          <svg
+            viewBox="0 0 100 24"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              class="lens-ribbon"
+              d={`M0 0 H${100 * peaShare} C${100 * peaShare} 12 100 12 100 24 H0Z`}
+            />
+          </svg>
+        </div>
+        <PositionLedger animateOnEntry />
+        <div class="account-preview-note">
+          <h3>Si une valorisation de fin manque</h3>
+          <p>
+            La performance peut rester indisponible. Une valeur manquante ne
+            devient pas un rendement de 0 %.
+          </p>
+        </div>
+        <p class="account-preview-source">
+          Positions fictives de la démo. Le cas de donnée manquante est
+          illustratif.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-details case-ledger section-pad" id="releve">
+    <div class="page-wrap">
+      <div class="ledger-opening">
+        <div class="section-heading">
+          <h2>Du premier relevé à la vue d’ensemble.</h2>
+          <p>
+            Le tableau de bord s’appuie sur tout un parcours de saisie, de
+            contrôle et d’analyse.
+          </p>
+        </div>
+        <PatrivizConsolidation />
+      </div>
+      <div class="case-points ledger-features">
+        <article data-motion-scene="register-entry">
+          <h3>Organiser ses placements</h3>
+          <p>
+            Un PEA peut contenir des ETF, des actions et des liquidités.
+            L’assurance-vie peut mêler fonds euros et unités de compte. Chaque
+            enveloppe garde le détail de ses placements.
+          </p>
+        </article>
+        <article data-motion-scene="register-entry">
+          <h3>Tenir un historique</h3>
+          <p>
+            Achats, ventes, dividendes, frais, apports et retraits donnent du
+            contexte aux valorisations datées. On peut revenir sur une période
+            et comparer ce qui a changé d’un compte à l’autre.
+          </p>
+        </article>
+        <article data-motion-scene="register-entry">
+          <h3>Importer en gardant la main</h3>
+          <p>
+            Les modèles CSV couvrent les positions, les opérations et les
+            valorisations. Une prévisualisation indique les lignes à corriger ou
+            les positions à associer avant de confirmer l’import.
+          </p>
+        </article>
+        <details class="ledger-notes">
+          <summary>
+            Approfondir la répartition, la performance et la fiscalité
+          </summary>
+          <article data-motion-scene="register-entry">
+            <h3>Lire la répartition des actifs</h3>
+            <p>
+              La vue consolidée permet de regarder au-delà des comptes. Des ETF
+              détenus sur plusieurs enveloppes apparaissent dans la même
+              catégorie, avec les autres actifs et les liquidités.
+            </p>
+          </article>
+          <article data-motion-scene="register-entry">
+            <h3>Interpréter la performance</h3>
+            <p>
+              Patriviz distingue la plus-value des positions encore détenues du
+              résultat des ventes. Lorsque l’historique le permet, le calcul
+              annuel tient compte du montant et de la date des apports et des
+              retraits avec la méthode Modified Dietz.
+            </p>
+          </article>
+          <article data-motion-scene="register-entry">
+            <h3>Comprendre l’estimation fiscale</h3>
+            <p>
+              Le détail par compte montre les hypothèses, les données utilisées
+              et les informations manquantes. La vue d’ensemble peut ainsi
+              présenter un montant après fiscalité estimée à côté du montant
+              brut.
+            </p>
+          </article>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section
+    class="case-overview case-reading case-conception section-pad"
+    aria-labelledby="patriviz-conception"
+  >
+    <div class="page-wrap case-overview-grid">
+      <div>
+        <h2 id="patriviz-conception">Ce que j’ai conçu et développé</h2>
+        <div
+          class="case-example-panel import-preview"
+          data-motion-scene="import"
+        >
+          <h3>Aperçu d’un import CSV</h3>
+          <p>Exemple fictif d’import de valorisations</p>
+          <dl>
+            <div>
+              <dt>ETF Monde</dt>
+              <dd>
+                1 240 € <span class="import-ready">Prête</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Fonds Europe</dt>
+              <dd>
+                860 € <span class="import-review">Position à vérifier</span>
+              </dd>
+            </div>
+          </dl>
+          <p>Seules les lignes prêtes sont appliquées après confirmation.</p>
+        </div>
+      </div>
+      <div class="case-prose">
+        <p>
+          <strong>Un import qu’on peut vérifier.</strong>
+          J’ai conçu le parcours d’import pour montrer ce qui va être enregistré
+          avant toute modification du compte. Une valorisation peut être prête,
+          alors qu’une autre reste en attente si sa position est introuvable ou
+          ambiguë.
+        </p>
+        <p>
+          <strong>Des données manquantes rendues visibles.</strong>
+          J’ai aussi travaillé sur les situations où les données sont
+          incomplètes. Le tableau de bord signale les valorisations anciennes et
+          précise quand les montants disponibles ne suffisent pas à calculer une
+          estimation.
+        </p>
+        <dl class="fact-list" data-motion-scene="facts">
+          <div>
+            <dt>Saisie</dt>
+            <dd>Saisie manuelle et import CSV</dd>
+          </div>
+          <div>
+            <dt>Technique</dt>
+            <dd>
+              Next.js, PostgreSQL, Prisma et Recharts. Redis sert au cache du
+              tableau de bord, à la limitation des requêtes et au suivi
+              temporaire de la réauthentification pour les actions sensibles.
+            </dd>
+          </div>
+          <div>
+            <dt>À essayer</dt>
+            <dd>Changer la période et comparer jusqu’à trois comptes</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <ContactPanel
+    nextStudy={nextStudy(project)}
+    title="Construisons"
+    accent="la bonne interface."
+    description="Écrivez-moi ce que vous voulez rendre possible pour vos utilisateurs."
+  />
+</Layout>
+
+<style>
+  .balance-caption {
+    grid-column: 1/-1;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    color: var(--patriviz-ink);
+  }
+  .balance-scale {
+    grid-column: 1/-1;
+    grid-row: 3;
+    position: relative;
+    height: 0.5rem;
+    border-block-end: 1px solid #769081;
+    margin-inline: 0.32rem;
+    --cursor: var(--step-4);
+  }
+  .contribution-bridge:has(input[value="Apports"]:checked) .balance-scale {
+    --cursor: var(--step-0);
+  }
+  .contribution-bridge:has(input[value="Marché"]:checked) .balance-scale {
+    --cursor: var(--step-1);
+  }
+  .contribution-bridge:has(input[value="Revenus"]:checked) .balance-scale {
+    --cursor: var(--step-2);
+  }
+  .contribution-bridge:has(input[value="Frais"]:checked) .balance-scale {
+    --cursor: var(--step-3);
+  }
+  .balance-ink {
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: var(--cursor);
+    height: 3px;
+    background: var(--patriviz-ink);
+  }
+  .balance-scale i {
+    position: absolute;
+    left: var(--cursor);
+    bottom: -0.3rem;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    transform: translateX(-50%);
+    background: var(--patriviz-ink);
+  }
+  .bridge-reading {
+    min-height: 9.5rem;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .balance-scale i {
+      transition: left 640ms cubic-bezier(0.44, 0.02, 0.14, 1);
+    }
+    .balance-ink {
+      transition: width 640ms cubic-bezier(0.44, 0.02, 0.14, 1);
+    }
+  }
+  .ledger-notes summary {
+    padding-block: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ledger-notes[open] summary {
+    margin-bottom: 0.5rem;
+  }
+  .case-points h3 {
+    margin-top: 0;
+  }
+
+  .account-preview-total {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.3rem 1rem;
+  }
+
+  .account-preview-total {
+    margin-bottom: 1rem;
+    color: var(--site-muted);
+    font-size: 0.9rem;
+  }
+
+  .account-preview-note {
+    margin-top: 0.8rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--site-line);
+    border-radius: 0.65rem;
+    font-size: 0.9rem;
+  }
+
+  .account-preview-note h3 {
+    margin: 0 0 0.25rem;
+    font-weight: 700;
+  }
+
+  .account-preview-note p,
+  .account-preview-source {
+    color: var(--site-muted);
+  }
+
+  .account-preview-source {
+    margin-top: 0.75rem;
+    font-size: 0.8rem;
+  }
+
+  .import-preview {
+    margin-top: 1.5rem;
+  }
+
+  .import-preview h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+
+  .import-preview p {
+    margin-top: 0.4rem;
+    color: var(--site-muted);
+    font-size: 0.875rem;
+  }
+
+  .import-preview dl {
+    margin-block: 0.9rem;
+  }
+
+  .import-preview dl > div {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+    padding-block: 0.6rem;
+    border-block-start: 1px solid var(--site-line);
+    font-size: 0.9rem;
+  }
+
+  .import-preview dd {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0;
+  }
+
+  .import-preview dd span {
+    padding: 0.15rem 0.45rem;
+    border-radius: 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 650;
+  }
+
+  .import-ready {
+    background: #dce8df;
+    color: #295e4d;
+  }
+
+  .import-review {
+    background: #f0dfc4;
+    color: #6a4520;
+  }
+</style>

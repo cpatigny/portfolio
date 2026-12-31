@@ -1,0 +1,20 @@
+---
+import LinkIcon from "../components/LinkIcon.astro";
+import Layout from "../layouts/Layout.astro";
+import { siteConfig } from "../config/site";
+---
+
+<Layout
+  title={`Page non trouvée — ${siteConfig.name}`}
+  description="La page que vous recherchez est introuvable."
+  noindex
+>
+  <section class="not-found page-wrap">
+    <p class="eyebrow">Une petite impasse</p>
+    <h1>404</h1>
+    <p>Cette page n’existe pas ou a changé d’adresse.</p>
+    <a class="button button-primary" href="/">
+      <LinkIcon kind="back" /> Retour à l’accueil
+    </a>
+  </section>
+</Layout>

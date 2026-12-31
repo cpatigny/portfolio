@@ -1,0 +1,49 @@
+---
+import LinkIcon from "./LinkIcon.astro";
+import { projects, type Project, type ProjectId } from "../config/projects";
+
+interface Props {
+  project: ProjectId;
+  need: string;
+  response: string;
+}
+const { project, need, response } = Astro.props;
+const { name, href, external }: Project = projects[project];
+---
+
+<article class={`project-card project-card-${project}`} data-scroll-spread>
+  <div class="project-card-info" data-motion-scene="project-heading">
+    <h3 class="spread-title">
+      <span>{name}</span>
+    </h3>
+    <div class="project-description">
+      <p>
+        <strong>Le besoin.</strong> {need}
+      </p>
+      <p>
+        <strong>La réponse.</strong> {response}
+      </p>
+      <div class="project-links">
+        <a
+          class="button button-primary"
+          href={href}
+          aria-label={`Lire l’étude de cas ${name}`}
+        >
+          Lire l’étude de cas <LinkIcon kind="forward" />
+        </a>
+        {external && (
+          <a
+            class="button button-outline"
+            href={external.href}
+            aria-label={`${external.label} ${name}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {external.label} <LinkIcon kind="external" />
+          </a>
+        )}
+      </div>
+    </div>
+  </div>
+  <slot />
+</article>

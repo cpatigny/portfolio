@@ -1,0 +1,830 @@
+---
+import { card } from "../lib/wordcycle";
+import LinkIcon from "./LinkIcon.astro";
+import ProjectScreenshot from "./ProjectScreenshot.astro";
+import { projects } from "../config/projects";
+import {
+  euros,
+  timeFraction,
+  coverValuations as valuations,
+  latestValuation as last,
+  valuationMonth,
+} from "../lib/patriviz";
+
+const first = valuations[0];
+
+const totals = valuations.map(({ total }) => total);
+const min = Math.min(...totals);
+const range = Math.max(...totals) - min;
+const readings = valuations.map(({ total, date }) => ({
+  x: timeFraction(date, first.date, last.date),
+  y: (total - min) / range,
+}));
+const curve = readings
+  .map(
+    ({ x, y }, i) =>
+      `${i ? "L" : "M"}${(4 + 232 * x).toFixed(2)} ${(52 - 43 * y).toFixed(2)}`,
+  )
+  .join(" ");
+// The leading edge follows the same readings as the printed chart.
+const edge = (height: number, amplitude: number) =>
+  "polygon(0 100%,100% 100%," +
+  readings
+    .slice()
+    .reverse()
+    .map(
+      ({ x, y }) =>
+        `${(100 * x).toFixed(2)}% ${(height - amplitude * y).toFixed(2)}%`,
+    )
+    .join(",") +
+  ")";
+const quoteDate = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+---
+
+<div class="studio-proofs" data-intro-spread>
+  <a class="hero-preview hero-preview-front" href={projects.wordcycle.href}>
+    <div class="project-sign">
+      <strong>
+        Wordcycle <LinkIcon kind="forward" />
+      </strong>
+      <span>Découvrir le projet de vocabulaire</span>
+    </div>
+    <div class="card-desk" data-intro-plate="wordcycle">
+      <div
+        class="stock stock-first"
+        data-intro-stock="far"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="stock stock-second"
+        data-intro-stock="near"
+        aria-hidden="true"
+      >
+        <em>{card.answer}</em>
+      </div>
+      <div class="revision-turn">
+        <div class="screen-full">
+          <ProjectScreenshot project="wordcycle" placement="hero" />
+        </div>
+        <div class="specimen-label" aria-hidden="true">
+          <span lang="en">{card.question}</span>
+          <span>Anglais → français</span>
+        </div>
+      </div>
+    </div>
+    <div class="word-gloss">
+      <svg viewBox="0 0 74 48" aria-hidden="true">
+        <path
+          pathLength="1"
+          d="M3 2C0 20 9 37 29 37C44 37 46 21 38 22C26 22 38 49 67 34m-8 1 9-2-3 8"
+        />
+      </svg>
+      <span lang="en">{card.question}</span>
+      <em data-intro-gloss>{card.answer}</em>
+    </div>
+  </a>
+
+  <a class="hero-preview hero-preview-back" href={projects.patriviz.href}>
+    <div
+      class="map-desk"
+      data-intro-plate="patriviz"
+      style={{
+        "--closed-chart": edge(103, 0),
+        "--rising-chart": edge(80, 48),
+        "--open-chart": edge(0, 0),
+      }}
+    >
+      <div class="screen-full">
+        <ProjectScreenshot project="patriviz" placement="hero" />
+      </div>
+      <div class="chart-hit" aria-hidden="true"></div>
+      <div class="quotation" aria-hidden="true">
+        <svg viewBox="0 0 240 60" focusable="false">
+          <path d={curve} />
+          {readings.map(({ x, y }, i) => (
+            <circle
+              cx={4 + 232 * x}
+              cy={52 - 43 * y}
+              r="5"
+              data-quote-point={i}
+              data-time-fraction={x}
+              style={i === readings.length - 1 ? undefined : "display:none"}
+            />
+          ))}
+        </svg>
+        <div class="quotation-value">
+          {valuations.map(({ date, total }, i) => (
+            <span data-quote-value={i} hidden={i !== valuations.length - 1}>
+              <small>{quoteDate.format(Date.parse(date))}</small>
+              <b>{euros.format(total)}</b>
+            </span>
+          ))}
+        </div>
+      </div>
+      <div class="specimen-label" aria-hidden="true">
+        <span>Patrimoine fictif</span>
+        <span>{valuationMonth.format(Date.parse(last.date))}</span>
+      </div>
+    </div>
+    <div class="wealth-foot">
+      <div class="project-sign">
+        <strong>
+          Patriviz <LinkIcon kind="forward" />
+        </strong>
+        <span>Découvrir le projet patrimonial</span>
+      </div>
+      <div class="valuation">
+        <svg
+          data-intro-chart
+          viewBox="0 0 240 60"
+          aria-hidden="true"
+          preserveAspectRatio="none"
+        >
+          <path d={curve} pathLength="1" />
+          <circle cx="236" cy="9" r="3" />
+        </svg>
+        <span>
+          Patrimoine fictif en {valuationMonth.format(Date.parse(last.date))}
+        </span>
+        <strong data-intro-value>{euros.format(last.total)}</strong>
+        <small>
+          contre {euros.format(first.total)} en{" "}
+          {valuationMonth.format(Date.parse(first.date))}
+        </small>
+      </div>
+    </div>
+  </a>
+  <span class="sr-only" id="quote-help" hidden>
+    Flèches gauche et droite pour parcourir les relevés. Entrée pour ouvrir
+    Patriviz.
+  </span>
+  <span class="sr-only" role="status" data-quote-status></span>
+  <div class="sr-only">
+    <table>
+      <caption>Patrimoine fictif dans Patriviz</caption>
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">Patrimoine total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {valuations.map(({ date, total }) => (
+          <tr>
+            <th scope="row">{quoteDate.format(Date.parse(date))}</th>
+            <td>{euros.format(total)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script is:inline>
+  // Set the starting positions from the actual captions and available page width.
+  (() => {
+    const spread = document.currentScript.previousElementSibling;
+    if (
+      !spread ||
+      !matchMedia("(prefers-reduced-motion: no-preference)").matches ||
+      location.hash ||
+      spread.getBoundingClientRect().bottom < 0
+    )
+      return;
+    const plates = [
+      [
+        '[data-intro-plate="wordcycle"]',
+        "[data-intro-gloss]",
+        0.13,
+        0.46,
+        0.74,
+      ],
+      ['[data-intro-plate="patriviz"]', "[data-intro-value]", 0.1, 0.27, 0.78],
+      ['[data-intro-plate="patriviz"]', "[data-intro-chart]", 0.12, 0.65, 0.67],
+    ];
+    for (const [plate, selector, x, y, width] of plates) {
+      const area = spread.querySelector(plate)?.getBoundingClientRect();
+      const ink = spread.querySelector(selector);
+      const box = ink?.getBoundingClientRect();
+      if (!box?.width || !area?.width) return;
+      ink.style.setProperty(
+        "--ink-x",
+        area.left + x * area.width - box.left + "px",
+      );
+      ink.style.setProperty(
+        "--ink-y",
+        area.top + y * area.height - box.top + "px",
+      );
+      ink.style.setProperty(
+        "--ink-scale",
+        ((area.width * width) / box.width).toFixed(3),
+      );
+      ink.dataset.ink = "";
+    }
+    spread.dataset.typeset = "";
+    const finish = () => {
+      delete spread.dataset.typeset;
+      spread.removeEventListener("focusin", finish);
+      window.removeEventListener("resize", finish);
+    };
+    spread.addEventListener("focusin", finish);
+    window.addEventListener("resize", finish, { once: true });
+    setTimeout(() => {
+      spread.removeEventListener("focusin", finish);
+      window.removeEventListener("resize", finish);
+    }, 1650);
+  })();
+</script>
+<script>
+  const plate = document.querySelector<HTMLElement>(
+    ".hero-preview-back .map-desk",
+  );
+  const plot = plate?.querySelector<HTMLElement>(".chart-hit");
+  if (plate && plot) {
+    const labels = Array.from(
+      plate.querySelectorAll<HTMLElement>("[data-quote-value]"),
+    );
+    const dots = Array.from(
+      plate.querySelectorAll<SVGCircleElement>("[data-quote-point]"),
+    );
+    const final = labels.length - 1;
+    const fractions = dots.map((dot) => Number(dot.dataset.timeFraction));
+    let selected = final;
+    const show = (next: number) => {
+      if (next === selected) return;
+      labels[selected].hidden = true;
+      dots[selected].style.display = "none";
+      labels[next].hidden = false;
+      dots[next].style.display = "";
+      selected = next;
+    };
+    const link = plate.closest("a");
+    const status = document.querySelector("[data-quote-status]");
+    link?.setAttribute("aria-describedby", "quote-help");
+    link?.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+        return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      show(
+        Math.max(
+          0,
+          Math.min(final, selected + (event.key === "ArrowLeft" ? -1 : 1)),
+        ),
+      );
+      if (status)
+        status.textContent = Array.from(
+          labels[selected].children,
+          (part) => part.textContent,
+        ).join(" : ");
+    });
+    link?.addEventListener("blur", () => {
+      if (status) status.textContent = "";
+      show(final);
+    });
+    plot.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "touch") return;
+      plate.dataset.reading = "";
+      const rect = plot.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width;
+      const next = fractions.reduce(
+        (closest, fraction, i) =>
+          Math.abs(fraction - x) < Math.abs(fractions[closest] - x)
+            ? i
+            : closest,
+        0,
+      );
+      show(next);
+    });
+    plate.addEventListener("pointerleave", () => {
+      delete plate.dataset.reading;
+      if (!link?.matches(":focus-visible")) show(final);
+    });
+  }
+</script>
+<style>
+  .studio-proofs {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.08fr);
+    gap: clamp(1.2rem, 4vw, 4.6rem);
+    align-items: start;
+    padding: clamp(0.25rem, 0.7vw, 0.65rem) clamp(0.1rem, 1.1vw, 1rem) 0;
+    --turn: cubic-bezier(0.22, 0.74, 0.18, 1);
+  }
+  .hero-preview {
+    display: block;
+    position: relative;
+    min-width: 0;
+    color: var(--site-ink);
+  }
+  .hero-preview-front {
+    padding: 0 0 0 4%;
+    z-index: 1;
+  }
+  .hero-preview-back {
+    padding-top: clamp(0.1rem, 1vw, 1rem);
+    color: var(--patriviz-ink);
+  }
+  .project-sign {
+    display: grid;
+    gap: 0.1rem;
+    width: fit-content;
+  }
+  .project-sign strong {
+    font:
+      600 clamp(1.45rem, 2.4vw, 2.65rem)/1.07 "Hanken Grotesk Variable",
+      sans-serif;
+    letter-spacing: -0.06em;
+  }
+  .project-sign strong :global(.link-icon) {
+    vertical-align: 0.12em;
+  }
+  .project-sign > span {
+    font-size: clamp(0.84rem, 1.1vw, 1.05rem);
+  }
+  .hero-preview-front .project-sign {
+    margin: 0 0 clamp(1.1rem, 2.1vw, 2.25rem) 3%;
+  }
+  .card-desk,
+  .map-desk {
+    position: relative;
+  }
+  .card-desk {
+    width: 93%;
+    margin-left: 3%;
+  }
+  .stock,
+  .revision-turn,
+  .map-desk,
+  .screen-full {
+    border-radius: clamp(0.45rem, 0.8vw, 0.9rem);
+  }
+  .studio-proofs :global(.product-screenshot) {
+    border-radius: inherit;
+    width: 100%;
+    margin: 0;
+  }
+  .studio-proofs :global(.product-screenshot img) {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .stock {
+    position: absolute;
+    inset: 0;
+    transform-origin: 72% 80%;
+    pointer-events: none;
+  }
+  .stock-first {
+    background: #bb8d53;
+    transform: translate(-3%, 1%) rotate(-5deg);
+  }
+  .stock-second {
+    background: #e2c59c;
+    transform: translate(-1%, 1%) rotate(-2.2deg);
+  }
+  .stock-second {
+    display: grid;
+    align-content: center;
+    padding: 12%;
+  }
+  .stock-second em {
+    font: italic 400 clamp(1.7rem, 3.8vw, 4rem)/1 var(--site-serif);
+    color: #542436;
+  }
+  .revision-turn,
+  .screen-full {
+    position: relative;
+  }
+  .screen-full {
+    box-shadow: 0 0.8rem 1.8rem -0.9rem #3e252a5c;
+  }
+  .specimen-label {
+    display: none;
+  }
+  .map-desk {
+    background: #d3e2d6;
+  }
+  .revision-turn {
+    background: #e6c6a0;
+  }
+  .valuation {
+    z-index: 1;
+  }
+  .word-gloss em,
+  .valuation strong {
+    width: max-content;
+  }
+  .word-gloss {
+    position: relative;
+    margin: -0.35rem 2% 0 auto;
+    z-index: 1;
+    width: fit-content;
+    display: grid;
+    padding: 0.55rem 1.05rem 0.65rem;
+    background: var(--site-surface);
+    box-shadow: 0 0.45rem 0.8rem -0.7rem #491c30a0;
+    transform: none;
+  }
+  .word-gloss span,
+  .valuation > span:first-of-type {
+    font-size: clamp(0.76rem, 1.02vw, 1rem);
+  }
+  .word-gloss em {
+    font: italic 400 clamp(1.48rem, 2.65vw, 2.85rem)/1.04 var(--site-serif);
+    letter-spacing: -0.025em;
+  }
+  .word-gloss svg {
+    position: absolute;
+    right: 100%;
+    top: 12%;
+    width: clamp(2rem, 4vw, 4.5rem);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.55;
+  }
+  .wealth-foot {
+    display: flex;
+    align-items: start;
+    gap: 1rem;
+    justify-content: space-between;
+    padding-top: clamp(0.75rem, 1.4vw, 1.4rem);
+  }
+  .valuation {
+    position: relative;
+    margin-top: -0.6rem;
+    padding-left: clamp(2.2rem, 8vw, 9rem);
+    display: grid;
+    align-content: start;
+  }
+  .valuation svg {
+    position: absolute;
+    inset: auto auto 15% 0;
+    width: clamp(2rem, 7.5vw, 8rem);
+    height: 2.5rem;
+    overflow: visible;
+  }
+  .valuation path {
+    fill: none;
+    stroke: #39705b;
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+  .valuation circle {
+    fill: #39705b;
+  }
+  .valuation small {
+    font-size: clamp(0.72rem, 0.95vw, 0.9rem);
+    color: #3f5b50;
+  }
+  .valuation strong {
+    font: 400 clamp(1.8rem, 3.8vw, 4rem)/1.03 var(--site-serif);
+    letter-spacing: -0.04em;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-typeset] .specimen-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.3rem;
+      padding: 5%;
+      font:
+        550 clamp(0.68rem, 1.05vw, 1.05rem)/1.1 "Hanken Grotesk Variable",
+        sans-serif;
+      pointer-events: none;
+      animation: retire-label 180ms ease-in 320ms both;
+    }
+    [data-typeset] .specimen-label span {
+      background: #e6c6a0;
+      color: #512435;
+    }
+    [data-typeset] .map-desk .specimen-label span {
+      background: #d3e2d6;
+      color: #18392e;
+    }
+    @keyframes retire-label {
+      from {
+        clip-path: inset(0);
+      }
+      to {
+        clip-path: inset(0 0 100%);
+        visibility: hidden;
+      }
+    }
+    [data-typeset] .card-desk,
+    [data-typeset] .map-desk {
+      animation: place-proof 1360ms cubic-bezier(0.36, 0.02, 0.15, 1) 225ms
+        backwards;
+    }
+    .card-desk {
+      --dock-x: 9%;
+      --dock-y: 8%;
+      --dock-angle: -4deg;
+    }
+    .map-desk {
+      --dock-x: -6%;
+      --dock-y: -4%;
+      --dock-angle: 2deg;
+    }
+    [data-typeset] .revision-turn .screen-full,
+    [data-typeset] .map-desk .screen-full {
+      animation: print-interface 920ms cubic-bezier(0.51, 0.01, 0.17, 1) 480ms
+        backwards;
+    }
+    [data-typeset] .map-desk .screen-full {
+      animation-name: register-chart;
+      animation-delay: 415ms;
+    }
+    [data-typeset] .word-gloss {
+      animation: paper-note 640ms ease 550ms backwards;
+    }
+    [data-typeset] [data-ink] {
+      position: relative;
+      transform-origin: 0 0;
+      animation: register-ink 1380ms cubic-bezier(0.53, 0.015, 0.16, 1) 170ms
+        backwards;
+    }
+    [data-typeset] .valuation svg[data-ink] {
+      position: absolute;
+    }
+    [data-typeset] .word-gloss span,
+    [data-typeset] .word-gloss svg,
+    [data-typeset] .valuation small,
+    [data-typeset] .valuation > span {
+      animation: release-label 480ms ease-in 780ms backwards reverse;
+    }
+    [data-typeset] .valuation path,
+    [data-typeset] .word-gloss path {
+      stroke-dasharray: 1;
+      animation: ink-mark 780ms ease-out 190ms backwards;
+    }
+    @keyframes register-ink {
+      from {
+        transform: translate(var(--ink-x), var(--ink-y)) scale(var(--ink-scale));
+      }
+      to {
+        transform: none;
+      }
+    }
+    @keyframes place-proof {
+      from {
+        transform: translate(var(--dock-x), var(--dock-y))
+          rotate(var(--dock-angle)) scale(0.95);
+      }
+      to {
+        transform: none;
+      }
+    }
+    @keyframes print-interface {
+      from {
+        clip-path: inset(47% 25% 48% 25% round 0.12rem);
+        transform: perspective(1000px) rotateX(29deg) scale(0.8);
+        opacity: 0;
+      }
+      24% {
+        opacity: 1;
+      }
+      to {
+        clip-path: inset(0 round var(--site-radius));
+        transform: none;
+      }
+    }
+    @keyframes register-chart {
+      from {
+        clip-path: var(--closed-chart);
+      }
+      40% {
+        clip-path: var(--rising-chart);
+      }
+      to {
+        clip-path: var(--open-chart);
+      }
+    }
+    @keyframes release-label {
+      from {
+        opacity: 1;
+      }
+      to {
+        opacity: 0;
+      }
+    }
+    @keyframes paper-note {
+      from {
+        background-color: transparent;
+        box-shadow: 0 0 0 transparent;
+      }
+    }
+    .hero-preview:focus-visible *,
+    .hero-preview:focus-visible *::after {
+      animation-duration: 0s;
+      animation-delay: 0s;
+    }
+    @keyframes ink-mark {
+      from {
+        stroke-dashoffset: 1;
+      }
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+  }
+  /* Bounds of the time axis and plot inside the uncropped 1440 × 815 dashboard. */
+  .chart-hit {
+    position: absolute;
+    inset: 56% 32.1% 11% 26.3%;
+  }
+  /* Let the marker and a small pointer overshoot count without stretching the date axis. */
+  .chart-hit::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem;
+  }
+  .quotation {
+    pointer-events: none;
+    position: absolute;
+    z-index: 2;
+    bottom: 5%;
+    right: 4%;
+    display: flex;
+    align-items: center;
+    gap: clamp(0.65rem, 1.3vw, 1.2rem);
+    padding: 0.65rem 0.95rem 0.7rem;
+    color: #f1f3eb;
+    background: #16382f;
+    border: 1px solid #76988a;
+    border-radius: 0.32rem;
+    opacity: 0;
+  }
+  .quotation svg {
+    width: clamp(3rem, 5.5vw, 6rem);
+    overflow: visible;
+  }
+  .quotation path {
+    fill: none;
+    stroke: #84d6b7;
+    stroke-width: 3;
+  }
+  .quotation circle {
+    fill: #fcdf9c;
+  }
+  .quotation small,
+  .quotation b {
+    display: block;
+  }
+  .quotation small {
+    color: #c6d9cd;
+    font-size: 0.72rem;
+  }
+  .quotation b {
+    font:
+      500 clamp(1.05rem, 1.5vw, 1.45rem)/1.12 "Hanken Grotesk Variable",
+      sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .quotation-value {
+    min-width: 9ch;
+  }
+  .hero-preview-back:focus-visible .quotation {
+    opacity: 1;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .map-desk[data-reading] .quotation {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .quotation {
+      translate: 0 0.55rem;
+      transition:
+        opacity 160ms ease,
+        translate 280ms var(--turn);
+    }
+    .hero-preview-back:focus-visible .quotation {
+      translate: 0 0;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .map-desk[data-reading] .quotation {
+        translate: 0 0;
+      }
+    }
+  }
+  @media (max-width: 700px) {
+    .studio-proofs {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.1rem;
+      padding: 0.1rem 0 0;
+    }
+    .hero-preview-front {
+      width: 87%;
+      padding: 0 0 0 3%;
+    }
+    .hero-preview-front .project-sign {
+      margin: 0 0 0.6rem;
+    }
+    .project-sign {
+      display: flex;
+      align-items: baseline;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+    .project-sign strong {
+      font-size: 1.28rem;
+    }
+    .project-sign > span {
+      font-size: 0.77rem;
+    }
+    .card-desk {
+      width: 93%;
+      margin: 0;
+    }
+    .word-gloss {
+      margin: 0.12rem 0 0 auto;
+      padding: 0.32rem 0.62rem 0.45rem;
+    }
+    .word-gloss svg {
+      width: 2.2rem;
+    }
+    .word-gloss em {
+      font-size: 1.55rem;
+    }
+    .hero-preview-back {
+      display: grid;
+      grid-template-areas: "name" "screen" "total";
+      gap: 0.5rem;
+      margin-left: auto;
+      width: 87%;
+      padding: 0;
+    }
+    .wealth-foot {
+      display: contents;
+    }
+    .wealth-foot .project-sign {
+      grid-area: name;
+    }
+    .map-desk {
+      grid-area: screen;
+    }
+    .valuation {
+      grid-area: total;
+      justify-self: end;
+      margin: 0;
+      padding: 0 0 0 3.9rem;
+    }
+    .valuation svg {
+      width: 3.3rem;
+      height: 1.75rem;
+      bottom: 25%;
+    }
+    .valuation small {
+      font-size: 0.72rem;
+    }
+    .valuation strong {
+      font-size: 1.65rem;
+    }
+    .valuation > span:first-of-type {
+      font-size: 0.73rem;
+    }
+  }
+  @media (min-width: 701px) and (max-height: 820px) {
+    .studio-proofs {
+      padding-top: 0;
+    }
+    .hero-preview-back {
+      padding-top: 0;
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .stock-first,
+    .stock-second,
+    .word-gloss,
+    .valuation svg {
+      transition: translate 400ms var(--turn);
+    }
+    .hero-preview-front:hover .stock-first {
+      translate: -1.3% 0.8%;
+    }
+    .hero-preview-front:hover .stock-second {
+      translate: -0.6% 0.4%;
+    }
+    .hero-preview-front:hover .word-gloss {
+      translate: 0.15rem -0.25rem;
+    }
+    .hero-preview-back:hover .valuation svg {
+      translate: 0.2rem -0.15rem;
+    }
+  }
+  @media (max-width: 23rem) {
+    .hero-preview-front,
+    .hero-preview-back {
+      width: 95%;
+    }
+  }
+</style>

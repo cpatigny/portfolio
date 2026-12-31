@@ -1,0 +1,446 @@
+---
+import { card, words, shuffled } from "../lib/wordcycle";
+---
+
+<section
+  class="sentence-demo"
+  aria-labelledby="sentence-title"
+  data-sentence-demo
+>
+  <h3 id="sentence-title">Reconstruire une phrase</h3>
+  <p data-example>
+    {card.translation} <span lang="en">{words.join(" ")}</span>
+  </p>
+  <div data-exercise hidden>
+    <p>Glissez les mots dans la phrase, ou sélectionnez-les dans l’ordre.</p>
+    <p class="sentence-prompt">{card.translation}</p>
+
+    <div
+      class="sentence-answer"
+      role="group"
+      aria-label="Votre phrase"
+      lang="en"
+      data-answer
+    ></div>
+    <div
+      class="sentence-bank"
+      role="group"
+      aria-label="Mots disponibles"
+      lang="en"
+      data-bank
+    >
+      {shuffled.map((index) => (
+        <button
+          type="button"
+          class="sentence-word"
+          data-word={index}
+          style={{ "--word-order": index }}
+        >
+          {words[index]}
+        </button>
+      ))}
+    </div>
+    <div class="sentence-actions">
+      <button class="sentence-check" type="button" data-check disabled>
+        Vérifier
+      </button>
+      <button class="sentence-clear" type="button" data-clear disabled>
+        Effacer
+      </button>
+    </div>
+    <p class="sentence-status" role="status" data-status>
+      Sélectionnez un mot de votre phrase pour le retirer.
+    </p>
+  </div>
+</section>
+
+<script>
+  const demo = document.querySelector<HTMLElement>("[data-sentence-demo]");
+  const bank = demo?.querySelector<HTMLElement>("[data-bank]");
+  const answer = demo?.querySelector<HTMLElement>("[data-answer]");
+  const check = demo?.querySelector<HTMLButtonElement>("[data-check]");
+  const clear = demo?.querySelector<HTMLButtonElement>("[data-clear]");
+  const status = demo?.querySelector<HTMLElement>("[data-status]");
+  const words = Array.from(
+    bank?.querySelectorAll<HTMLButtonElement>("[data-word]") ?? [],
+  );
+
+  if (bank && answer && check && clear && status) {
+    const hint = status.textContent;
+    let prefix = 0;
+    let drag:
+      | {
+          tile: HTMLButtonElement;
+          id: number;
+          x: number;
+          y: number;
+          moved: boolean;
+        }
+      | undefined;
+    let suppressClick = false;
+
+    const update = () => {
+      check.disabled =
+        answer.children.length !== words.length || prefix === words.length;
+      clear.disabled = !answer.children.length;
+      status.textContent = hint;
+      status.removeAttribute("data-tone");
+      answer
+        .querySelector("[data-result=incorrect]")
+        ?.removeAttribute("data-result");
+    };
+
+    const returnWord = (word: HTMLButtonElement) => {
+      word.removeAttribute("data-landed");
+      const next = words
+        .slice(words.indexOf(word) + 1)
+        .find((item) => item.parentElement === bank);
+      bank.insertBefore(word, next ?? null);
+    };
+
+    const placeWord = (word: HTMLButtonElement, before: Element | null) => {
+      answer.insertBefore(word, before);
+      word.setAttribute("data-landed", "");
+    };
+
+    const dropBefore = (word: HTMLButtonElement, x: number, y: number) => {
+      const editable = Array.from(answer.children).slice(prefix);
+      return (
+        editable.find((item) => {
+          if (item === word) return false;
+          const bounds = item.getBoundingClientRect();
+          return (
+            y < bounds.top ||
+            (y <= bounds.bottom && x < bounds.left + bounds.width / 2)
+          );
+        }) ?? null
+      );
+    };
+
+    const finishDrag = () => {
+      if (!drag) return;
+      drag.tile.style.removeProperty("translate");
+      drag.tile.removeAttribute("data-dragging");
+      answer.removeAttribute("data-drop-target");
+      drag = undefined;
+    };
+
+    for (const word of words) {
+      word.addEventListener("click", (event) => {
+        if (
+          word.hasAttribute("aria-disabled") ||
+          (suppressClick && event.detail > 0)
+        )
+          return;
+        if (word.parentElement === answer) returnWord(word);
+        else placeWord(word, null);
+        word.focus();
+        update();
+      });
+
+      word.addEventListener("pointerdown", (event) => {
+        if (
+          drag ||
+          !event.isPrimary ||
+          event.button !== 0 ||
+          word.hasAttribute("aria-disabled")
+        )
+          return;
+        suppressClick = false;
+        drag = {
+          tile: word,
+          id: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+          moved: false,
+        };
+        word.setPointerCapture(event.pointerId);
+      });
+
+      word.addEventListener("pointermove", (event) => {
+        if (!drag || drag.id !== event.pointerId) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) < 7) return;
+        drag.moved = true;
+        word.setAttribute("data-dragging", "");
+        word.style.translate = dx + "px " + dy + "px";
+        const target = document.elementFromPoint(event.clientX, event.clientY);
+        answer.toggleAttribute(
+          "data-drop-target",
+          Boolean(target && answer.contains(target)),
+        );
+      });
+
+      word.addEventListener("pointerup", (event) => {
+        if (!drag || drag.id !== event.pointerId) return;
+        suppressClick = drag.moved;
+        const target = document.elementFromPoint(event.clientX, event.clientY);
+        finishDrag();
+        if (!suppressClick || !target) return;
+        if (answer.contains(target)) {
+          placeWord(word, dropBefore(word, event.clientX, event.clientY));
+        } else if (bank.contains(target) && word.parentElement === answer) {
+          returnWord(word);
+        } else {
+          return;
+        }
+        word.focus({ preventScroll: true });
+        update();
+      });
+
+      const cancel = (event: PointerEvent) => {
+        if (drag?.id === event.pointerId) finishDrag();
+      };
+      word.addEventListener("pointercancel", cancel);
+      word.addEventListener("lostpointercapture", cancel);
+      word.addEventListener("animationend", () => {
+        word.removeAttribute("data-landed");
+      });
+    }
+
+    check.addEventListener("click", () => {
+      const placed = Array.from(
+        answer.querySelectorAll<HTMLButtonElement>("[data-word]"),
+      );
+      const position = placed.findIndex(
+        (word, index) => Number(word.dataset.word) !== index,
+      );
+      prefix = position === -1 ? placed.length : position;
+      placed.forEach((word, index) => {
+        if (index < prefix) {
+          word.dataset.result = "correct";
+          word.setAttribute("aria-disabled", "true");
+        } else if (index === position) {
+          word.dataset.result = "incorrect";
+          word.focus({ preventScroll: true });
+        } else {
+          word.removeAttribute("data-result");
+        }
+      });
+      if (position === -1) {
+        answer.setAttribute("data-complete", "");
+        status.textContent = "Bien joué, la phrase est correcte.";
+        status.dataset.tone = "correct";
+        check.disabled = true;
+        clear.focus({ preventScroll: true });
+      } else {
+        status.textContent =
+          "L’ordre est à revoir à partir du mot " + (position + 1) + ".";
+        status.dataset.tone = "retry";
+      }
+    });
+
+    clear.addEventListener("click", () => {
+      answer.removeAttribute("data-complete");
+      prefix = 0;
+      words.forEach((word) => {
+        word.removeAttribute("data-landed");
+        word.removeAttribute("data-result");
+        word.removeAttribute("aria-disabled");
+      });
+      bank.replaceChildren(...words);
+      words[0]?.focus();
+      update();
+    });
+
+    demo?.querySelector("[data-example]")?.setAttribute("hidden", "");
+    demo?.querySelector("[data-exercise]")?.removeAttribute("hidden");
+  }
+</script>
+
+<style>
+  .sentence-demo {
+    --word-gap: 0.35rem;
+    --tile-border: #415060;
+    --tile-accent: #ecc17e;
+    padding: clamp(0.85rem, 3vw, 1.25rem);
+    border-radius: 0.9rem;
+    background: #10161f;
+    color: #f3efe6;
+  }
+
+  .sentence-demo h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+
+  .sentence-demo p {
+    margin: 0.35rem 0 0;
+    font-size: 0.9rem;
+  }
+
+  .sentence-demo .sentence-prompt {
+    margin-block: 0.9rem 0.65rem;
+    color: var(--tile-accent);
+    font-size: 1.15rem;
+    font-weight: 650;
+  }
+
+  .sentence-answer,
+  .sentence-bank {
+    display: flex;
+    align-content: flex-start;
+    flex-wrap: wrap;
+    gap: var(--word-gap);
+  }
+
+  .sentence-answer {
+    min-height: 7rem;
+    padding: 0.45rem;
+    border: 1px dashed var(--tile-border);
+    border-radius: 0.65rem;
+  }
+
+  .sentence-bank {
+    min-height: 5rem;
+    margin-top: 0.65rem;
+  }
+
+  .sentence-demo button {
+    min-height: 2.75rem;
+    padding-inline: 0.65rem;
+    border: 1px solid var(--tile-border);
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+
+  .sentence-demo button:focus-visible {
+    outline: 2px solid var(--tile-accent);
+    outline-offset: 2px;
+  }
+
+  .sentence-word {
+    background: #1d2734;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .sentence-demo button:enabled:not([aria-disabled]):hover {
+    border-color: var(--tile-accent);
+  }
+
+  .sentence-demo .sentence-word[data-result="correct"] {
+    border-color: #8de5b4;
+    background: #19332c;
+    cursor: default;
+  }
+
+  .sentence-demo .sentence-word[data-result="incorrect"] {
+    border-color: #ff9a8b;
+    background: #40282d;
+  }
+
+  .sentence-demo [data-complete] .sentence-word {
+    position: relative;
+    background: transparent;
+    border-color: transparent;
+  }
+
+  /* Half a gap on each side joins neighbouring pieces of ink, including after reflow. */
+  [data-complete] .sentence-word::after {
+    content: "";
+    position: absolute;
+    inset-inline: calc(-1px - var(--word-gap) / 2);
+    bottom: 0.32rem;
+    height: 2px;
+    background: var(--tile-accent);
+    transform-origin: left center;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-complete] .sentence-word {
+      --ink-delay: calc(var(--word-order) * 65ms);
+      transition:
+        border-color 105ms ease-out var(--ink-delay),
+        background-color 105ms ease-out var(--ink-delay);
+    }
+
+    [data-complete] .sentence-word::after {
+      animation: join-sentence 75ms linear var(--ink-delay) backwards;
+    }
+
+    @keyframes join-sentence {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .sentence-word {
+      transition: background-color 140ms ease;
+    }
+
+    .sentence-answer .sentence-word[data-landed] {
+      animation: sentence-tile-land 170ms ease-out;
+    }
+
+    @keyframes sentence-tile-land {
+      from {
+        box-shadow: inset 0 0 0 1px var(--tile-accent);
+      }
+
+      to {
+        box-shadow: inset 0 0 0 1px transparent;
+      }
+    }
+  }
+
+  .sentence-demo .sentence-word[data-dragging] {
+    position: relative;
+    z-index: 2;
+    border-color: var(--tile-accent);
+    pointer-events: none;
+  }
+
+  .sentence-answer[data-drop-target] {
+    border-color: var(--tile-accent);
+  }
+
+  .sentence-demo button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  .sentence-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-block-start: 0.5rem;
+    padding-block-start: 0.75rem;
+    border-block-start: 1px solid var(--tile-border);
+  }
+
+  @media (max-width: 640px) {
+    .sentence-bank {
+      min-height: 6rem;
+    }
+
+    .sentence-actions {
+      margin-block-start: 0.85rem;
+    }
+  }
+
+  .sentence-check {
+    background: var(--tile-accent);
+    color: #10161f;
+    font-weight: 700;
+  }
+
+  .sentence-demo .sentence-status {
+    min-height: 2lh;
+    color: #b6c4d0;
+  }
+
+  .sentence-demo .sentence-status[data-tone="correct"] {
+    color: #8de5b4;
+  }
+
+  .sentence-demo .sentence-status[data-tone="retry"] {
+    color: #ffbaaa;
+  }
+</style>

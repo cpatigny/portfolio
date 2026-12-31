@@ -1,0 +1,388 @@
+---
+import { RotateCcw, ThumbsDown, ThumbsUp } from "lucide-react";
+import "@fontsource-variable/geist";
+
+import { card } from "../lib/wordcycle";
+---
+
+<section
+  class="review-demo"
+  aria-label="Carte de révision Wordcycle"
+  data-wordcycle-demo
+>
+  <div class="review-context">
+    <span>Anglais → français</span>
+    <span>Révision simulée</span>
+  </div>
+  <p data-example>
+    <span lang="en">{card.question}</span> · {card.answer}
+  </p>
+  <div data-exercise hidden>
+    <div class="review-scene">
+      <button class="review-card" type="button" aria-expanded="false" data-card>
+        <span class="review-faces">
+          <span class="review-face" aria-hidden="false" data-front>
+            <span class="review-face-label">Question</span>
+            <span class="review-word" lang="en">
+              {card.question}
+            </span>
+            <span class="review-hint">
+              <RotateCcw size={16} aria-hidden="true" />
+              Afficher la réponse
+            </span>
+          </span>
+          <span
+            class="review-face review-face-back"
+            aria-hidden="true"
+            data-back
+          >
+            <span class="review-face-label">Réponse</span>
+            <span class="review-word">{card.answer}</span>
+            <span class="review-examples">
+              <span class="review-example-label">Exemples</span>
+              <span lang="en">{card.example}</span>
+              <span>{card.translation}</span>
+            </span>
+            <span class="review-hint">Revenir à la question</span>
+          </span>
+        </span>
+      </button>
+    </div>
+    <div class="review-response">
+      <div class="review-actions" data-actions>
+        <button
+          type="button"
+          class="review-rating"
+          data-result="again"
+          disabled
+        >
+          <ThumbsDown size={16} aria-hidden="true" />
+          J’avais oublié
+        </button>
+        <button
+          type="button"
+          class="review-rating"
+          data-result="known"
+          disabled
+        >
+          <ThumbsUp size={16} aria-hidden="true" />
+          Je savais
+        </button>
+      </div>
+      <div class="review-feedback" data-feedback data-inactive>
+        <p class="review-status" data-status role="status"></p>
+        <button class="review-reset" type="button" data-reset disabled>
+          Réessayer
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const demo = document.querySelector<HTMLElement>("[data-wordcycle-demo]");
+  const card = demo?.querySelector<HTMLButtonElement>("[data-card]");
+  const front = demo?.querySelector<HTMLElement>("[data-front]");
+  const back = demo?.querySelector<HTMLElement>("[data-back]");
+  const actions = demo?.querySelector<HTMLElement>("[data-actions]");
+  const feedback = demo?.querySelector<HTMLElement>("[data-feedback]");
+  const status = demo?.querySelector<HTMLElement>("[data-status]");
+  const ratings = demo?.querySelectorAll<HTMLButtonElement>("[data-result]");
+  const reset = demo?.querySelector<HTMLButtonElement>("[data-reset]");
+
+  const calendar = demo
+    ?.closest(".case-review")
+    ?.querySelector<HTMLElement>(".case-direction-pair");
+  const calendarLabel = calendar?.querySelector("[data-recall-label]");
+  function updateCalendar(result?: string) {
+    if (!calendar || !calendarLabel) return;
+    calendar.dataset.recall = result ?? "";
+    calendarLabel.textContent =
+      result === "known"
+        ? "Rappel plus tard"
+        : result === "again"
+          ? "Rappel plus tôt"
+          : "À essayer";
+  }
+
+  if (
+    card &&
+    front &&
+    back &&
+    actions &&
+    feedback &&
+    status &&
+    ratings &&
+    reset
+  ) {
+    const setFlipped = (flipped: boolean) => {
+      card.setAttribute("aria-expanded", String(flipped));
+      front.setAttribute("aria-hidden", String(flipped));
+      back.setAttribute("aria-hidden", String(!flipped));
+      ratings.forEach((rating) => {
+        rating.disabled = !flipped || !reset.disabled;
+      });
+    };
+
+    card.addEventListener("click", () => {
+      setFlipped(card.getAttribute("aria-expanded") !== "true");
+    });
+
+    ratings.forEach((rating) => {
+      rating.addEventListener("click", () => {
+        ratings.forEach((button) => {
+          button.disabled = true;
+        });
+        actions.setAttribute("data-inactive", "");
+        feedback.removeAttribute("data-inactive");
+        status.textContent =
+          rating.dataset.result === "known"
+            ? "Rappel en lecture espacé."
+            : "Rappel en lecture rapproché.";
+        updateCalendar(rating.dataset.result);
+        reset.disabled = false;
+        reset.focus();
+      });
+    });
+
+    reset.addEventListener("click", () => {
+      reset.disabled = true;
+      updateCalendar();
+      status.textContent = "";
+      feedback.setAttribute("data-inactive", "");
+      actions.removeAttribute("data-inactive");
+      setFlipped(false);
+      card.focus();
+    });
+    demo?.querySelector("[data-example]")?.setAttribute("hidden", "");
+    demo?.querySelector("[data-exercise]")?.removeAttribute("hidden");
+  }
+</script>
+
+<style>
+  .review-demo {
+    --review-foreground: oklch(0.94 0.012 82);
+    --review-muted: oklch(0.69 0.015 254);
+    --review-primary: oklch(0.8 0.105 76);
+    --review-primary-foreground: oklch(0.17 0.02 260);
+    --review-border: oklch(0.34 0.018 255 / 75%);
+    color-scheme: dark;
+    min-width: 0;
+    padding: clamp(0.85rem, 3vw, 2rem);
+    border: 1px solid var(--review-border);
+    border-radius: 1.4rem;
+    background: oklch(0.145 0.016 258);
+    color: var(--review-foreground);
+    font-family: "Geist Variable", sans-serif;
+  }
+
+  .review-context {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.8rem;
+    color: var(--review-muted);
+    font-size: 0.8125rem;
+  }
+
+  .review-scene {
+    perspective: 75rem;
+  }
+
+  .review-card {
+    display: block;
+    width: 100%;
+    border-radius: 1.5rem;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .review-card:focus-visible,
+  .review-rating:focus-visible,
+  .review-reset:focus-visible {
+    outline: 2px solid var(--review-primary);
+    outline-offset: 4px;
+  }
+
+  .review-faces {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    transform-style: preserve-3d;
+    transition: transform 540ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .review-card[aria-expanded="true"] .review-faces,
+  .review-face-back {
+    transform: rotateX(180deg);
+  }
+
+  .review-face {
+    display: flex;
+    grid-area: 1 / 1;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.25rem;
+    min-width: 0;
+    min-height: 20rem;
+    padding: clamp(1.25rem, 3.2vw, 2.5rem);
+    border: 1px solid var(--review-border);
+    border-radius: 1.5rem;
+    background: oklch(0.185 0.018 257);
+    backface-visibility: hidden;
+  }
+
+  .review-face-back {
+    border-color: color-mix(in oklch, var(--review-primary) 35%, transparent);
+    background: oklch(0.22 0.025 255);
+  }
+
+  .review-face-label,
+  .review-example-label {
+    color: var(--review-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .review-face-back .review-face-label,
+  .review-example-label {
+    color: var(--review-primary);
+  }
+
+  .review-word {
+    font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+    font-size: clamp(2.4rem, 5vw, 3.75rem);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+
+  .review-hint,
+  .review-examples {
+    display: flex;
+    gap: 0.5rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--review-border);
+    color: var(--review-muted);
+    font-size: 0.875rem;
+  }
+
+  .review-hint {
+    align-items: center;
+  }
+
+  .review-examples {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .review-examples span:nth-child(2) {
+    color: var(--review-foreground);
+  }
+
+  .review-response {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 1.25rem;
+  }
+
+  .review-actions,
+  .review-feedback {
+    display: grid;
+    grid-area: 1 / 1;
+    gap: 0.75rem;
+  }
+
+  .review-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .review-response [data-inactive] {
+    visibility: hidden;
+  }
+
+  .review-feedback {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding-inline-start: 0.85rem;
+    border: 1px solid var(--review-border);
+    border-radius: 0.75rem;
+  }
+
+  .review-rating,
+  .review-reset {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.75rem;
+    background: oklch(0.235 0.017 257);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .review-rating:last-child {
+    background: var(--review-primary);
+    color: var(--review-primary-foreground);
+  }
+
+  .review-rating:hover:not(:disabled),
+  .review-reset:hover {
+    filter: brightness(1.12);
+  }
+
+  .review-rating:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .review-status {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .review-feedback .review-reset {
+    margin: 0.2rem;
+    min-height: 2.75rem;
+  }
+
+  .review-feedback .review-status {
+    min-height: 2lh;
+    align-content: center;
+  }
+
+  @media (max-width: 430px) {
+    .review-face {
+      min-height: 18rem;
+    }
+
+    .review-actions,
+    .review-feedback {
+      grid-template-columns: 1fr;
+    }
+
+    .review-feedback {
+      padding: 0.5rem;
+      gap: 0.25rem;
+    }
+
+    .review-feedback .review-reset {
+      justify-self: start;
+    }
+
+    .review-rating:last-child {
+      grid-row: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .review-faces {
+      transition: none;
+    }
+  }
+</style>

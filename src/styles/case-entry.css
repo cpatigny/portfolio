@@ -1,0 +1,173 @@
+.revision-prompt {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .case-cover {
+    --case-cue: 0ms;
+    --deal: cubic-bezier(0.42, 0.02, 0.15, 1);
+    --register: cubic-bezier(0.43, 0.025, 0.22, 1);
+  }
+  /* The incoming page starts showing at 38% of the existing native curtain. */
+  html[data-page-transition] .case-cover {
+    --case-cue: calc(var(--transition-duration) * 0.43);
+  }
+  html .case-cover .title-mask > span {
+    animation-delay: calc(var(--case-cue) + 60ms);
+  }
+  .case-cover .case-hero-art {
+    container-type: inline-size;
+    isolation: isolate;
+  }
+  .case-cover-patriviz .case-hero-art {
+    inline-size: min(100%, 77rem);
+  }
+
+  .case-cover-wordcycle .case-hero-art > .product-screenshot {
+    transform-origin: 28% 22%;
+    animation: open-deck 1320ms var(--deal) var(--case-cue) backwards;
+  }
+  .case-cover-companion {
+    perspective: 1100px;
+    animation: deal-review 1540ms var(--deal) var(--case-cue) backwards;
+  }
+  .revision-card {
+    position: relative;
+    transform-style: preserve-3d;
+    animation: recall-answer 1540ms var(--deal) var(--case-cue) backwards;
+  }
+  .revision-card .product-screenshot,
+  .revision-prompt {
+    backface-visibility: hidden;
+  }
+  .revision-prompt {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    padding: 8%;
+    border-radius: var(--site-radius);
+    background: var(--site-ink);
+    color: var(--site-surface);
+    font: italic 400 clamp(1.35rem, 5.1cqw, 5rem)/1 var(--site-serif);
+    transform: rotateY(180deg);
+  }
+  .revision-tab {
+    animation: index-review 1540ms var(--motion-settle) var(--case-cue)
+      backwards;
+  }
+  @keyframes open-deck {
+    0% {
+      transform: translate(21%, 7%) rotate(-7deg) scale(0.64);
+    }
+    38% {
+      transform: translate(17%, 5%) rotate(-4deg) scale(0.75);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes deal-review {
+    0% {
+      transform: translate(-32cqw, -4cqw) rotate(-6deg) scale(1.16);
+    }
+    30% {
+      transform: translate(-30cqw, -4cqw) rotate(-3deg) scale(1.16);
+    }
+    65% {
+      transform: translate(-5cqw, -2.4cqw) rotate(3deg) scale(1.04);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes recall-answer {
+    0%,
+    32% {
+      transform: rotateY(-180deg);
+    }
+    70% {
+      transform: rotateY(-10deg);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes index-review {
+    0%,
+    64% {
+      clip-path: inset(100% 0 0);
+      transform: translateY(0.4em);
+    }
+    92%,
+    100% {
+      clip-path: inset(0);
+      transform: none;
+    }
+  }
+
+  .case-cover-patriviz .case-hero-art > .product-screenshot {
+    animation: unfold-statement 1390ms var(--register) var(--case-cue) backwards;
+  }
+  .case-cover-patriviz .pea-ticket {
+    transform-origin: center;
+    animation: file-account 1470ms var(--register) var(--case-cue) backwards;
+  }
+  @keyframes unfold-statement {
+    0%,
+    22% {
+      clip-path: inset(7% 3% 73% 17% round 0.5rem);
+      transform: translateY(4%);
+    }
+    55% {
+      clip-path: inset(0 0 68% 0 round 0.5rem);
+      transform: none;
+    }
+    100% {
+      clip-path: inset(0 round var(--site-radius));
+      transform: none;
+    }
+  }
+  @keyframes file-account {
+    0%,
+    25% {
+      transform: translate(calc(50% - 50cqw), -27cqw) scale(1.08);
+    }
+    62% {
+      transform: translate(0, -24cqw);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @media (max-width: 640px) {
+    .case-cover-patriviz .case-hero-art > .product-screenshot {
+      animation-duration: 720ms;
+      animation-name: mobile-statement;
+    }
+    @keyframes mobile-statement {
+      from {
+        clip-path: inset(0 0 16% round 0.5rem);
+      }
+      to {
+        clip-path: inset(0 round var(--site-radius));
+      }
+    }
+    .revision-prompt {
+      font-size: clamp(1rem, 4.65cqw, 1.75rem);
+      text-wrap: balance;
+    }
+    @keyframes deal-review {
+      0%,
+      30% {
+        transform: translate(-23cqw, -9cqw) rotate(-5deg) scale(1.4);
+      }
+      68% {
+        transform: translate(-3cqw, -4cqw) rotate(2deg) scale(1.06);
+      }
+      100% {
+        transform: none;
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+---
+import LinkIcon from "./LinkIcon.astro";
+import EditorialTitle from "./EditorialTitle.astro";
+import { projects, type Project, type ProjectId } from "../config/projects";
+
+interface Props {
+  project: ProjectId;
+  category: string;
+  subtitle: string;
+  description: string;
+  actionHref: string;
+  actionLabel: string;
+  demoLabel?: string;
+}
+
+const {
+  project,
+  category,
+  subtitle,
+  description,
+  actionHref,
+  actionLabel,
+  demoLabel,
+} = Astro.props;
+const { name, external }: Project = projects[project];
+---
+
+<section
+  class:list={["case-hero", "case-cover", "case-cover-" + project]}
+  data-entrance={project}
+>
+  <div class="page-wrap">
+    <div class="case-cover-rail">
+      <a class="back-link" href="/#projets">
+        <LinkIcon kind="back" /> Tous les projets
+      </a>
+      <span>{category}</span>
+    </div>
+    <div class="case-cover-copy">
+      <EditorialTitle lines={[name]} />
+      <div class="case-cover-intro">
+        <p class="case-subtitle">{subtitle}</p>
+        <div>
+          <p class="case-lead">{description}</p>
+          <div class="action-row">
+            <a class="button button-primary" href={actionHref}>
+              {actionLabel} <LinkIcon kind="down" />
+            </a>
+            {external && (
+              <a
+                class="button button-outline"
+                href={external.href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {demoLabel ?? external.label} <LinkIcon kind="external" />
+              </a>
+            )}
+          </div>
+          <a class="conception-link text-link" href={`#${project}-conception`}>
+            Mes choix de conception <LinkIcon kind="down" />
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="case-hero-art">
+      <slot />
+    </div>
+  </div>
+</section>
+
+<style>
+  .conception-link {
+    margin-block-start: 0.55rem;
+    min-height: 2.75rem;
+    align-items: center;
+  }
+</style>

@@ -1,0 +1,217 @@
+---
+import LinkIcon from "../components/LinkIcon.astro";
+import Layout from "../layouts/Layout.astro";
+import shareImage from "../assets/social/portfolio-center.jpg";
+import ServiceIndex from "../components/ServiceIndex.astro";
+import ProjectShowcase from "../components/ProjectShowcase.astro";
+import ProjectScreenshot from "../components/ProjectScreenshot.astro";
+import ProjectFolio from "../components/ProjectFolio.astro";
+import OpeningPrint from "../components/OpeningPrint.astro";
+import PositionLedger from "../components/PositionLedger.astro";
+import WordcycleSpread from "../components/WordcycleSpread.astro";
+import PhraseProof from "../components/PhraseProof.astro";
+import ContactPanel from "../components/ContactPanel.astro";
+import EditorialTitle from "../components/EditorialTitle.astro";
+import { projects } from "../config/projects";
+import "../styles/home.css";
+---
+
+<Layout
+  title="Clément Patigny — développeur web indépendant"
+  description="Je conçois des sites vitrines et des applications web sur mesure. Découvrez mon travail à travers Wordcycle et Patriviz, puis parlons de votre projet."
+  image={shareImage}
+  imageAlt="Clément Patigny, développeur web indépendant. Une carte de révision Wordcycle se superpose au tableau de bord de Patriviz."
+>
+  <section class="hero-section" data-entrance="home">
+    <div class="page-wrap hero-grid">
+      <div class="hero-copy">
+        <EditorialTitle
+          lines={["Des sites web", "qui donnent envie."]}
+          typeset
+          accentLast
+        />
+        <div class="hero-intro">
+          <p class="hero-lead">
+            Je suis Clément Patigny, développeur web indépendant. Je travaille à
+            distance avec vous pour présenter votre activité en ligne ou créer
+            l’outil qui vous manque.
+          </p>
+          <div class="action-row">
+            <a class="button button-primary" href="#projets">
+              Voir mes projets <LinkIcon kind="down" />
+            </a>
+            <a class="button button-outline" href="#contact">
+              Me contacter <LinkIcon kind="down" />
+            </a>
+          </div>
+        </div>
+      </div>
+      <ProjectFolio />
+    </div>
+    <OpeningPrint />
+  </section>
+
+  <section class="work-section section-pad" id="projets">
+    <div class="page-wrap">
+      <div class="section-heading">
+        <h2>
+          Deux applications que j’ai <em>conçues et développées.</em>
+        </h2>
+      </div>
+      <div class="project-grid">
+        <ProjectShowcase
+          project="wordcycle"
+          need="Mémoriser du vocabulaire dans les deux sens sans perdre le fil de ses révisions."
+          response="Des cartes planifiées selon la progression, des missions courtes et des exercices pour pratiquer."
+        >
+          <WordcycleSpread />
+          <PhraseProof animateOnEntry />
+        </ProjectShowcase>
+        <ProjectShowcase
+          project="patriviz"
+          need="Retrouver une vision d’ensemble quand comptes et placements sont répartis entre plusieurs supports."
+          response="Un tableau de bord pour saisir ses données, suivre les valorisations et lire l’évolution du patrimoine."
+        >
+          <a
+            class="project-art project-art-patriviz"
+            data-motion-scene="dashboard"
+            href={projects.patriviz.href}
+          >
+            <span class="project-ground" aria-hidden="true"></span>
+            <span class="sr-only">Découvrir Patriviz.</span>
+            <ProjectScreenshot project="patriviz" />
+          </a>
+          <PositionLedger animateOnEntry />
+        </ProjectShowcase>
+      </div>
+    </div>
+  </section>
+
+  <section class="services-section section-pad" id="services">
+    <div class="page-wrap">
+      <div class="section-heading">
+        <h2>
+          Du site vitrine <em>à l’outil web.</em>
+        </h2>
+        <p>
+          Le bon format dépend de ce que vous voulez rendre possible pour vos
+          visiteurs.
+        </p>
+      </div>
+      <ServiceIndex />
+    </div>
+  </section>
+
+  <section class="method-section section-pad" id="methode">
+    <div class="page-wrap">
+      <div class="method-intro">
+        <h2>
+          De la première idée <em>aux derniers détails.</em>
+        </h2>
+      </div>
+      <div class="method-diagram" data-motion-scene="method">
+        <svg
+          class="method-track"
+          aria-hidden="true"
+          viewBox="0 0 300 20"
+          preserveAspectRatio="none"
+        >
+          <path class="method-stair" d="M0 0 H100 V10 H200 V20 H300" />
+          <path class="method-stem" d="M0 0 V20" />
+        </svg>
+        <ol class="method-steps">
+          <li>
+            <span class="method-index" aria-hidden="true">
+              <span>01</span>
+            </span>
+            <div>
+              <h3>Comprendre</h3>
+              <p>
+                On commence par deux questions. Qui va utiliser le site ? Et
+                qu’est-ce que cette personne doit pouvoir y faire ?
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="method-index" aria-hidden="true">
+              <span>02</span>
+            </span>
+            <div>
+              <h3>Concevoir</h3>
+              <p>
+                Je structure le contenu et l’interface avant de développer les
+                écrans.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="method-index" aria-hidden="true">
+              <span>03</span>
+            </span>
+            <div>
+              <h3>Construire et vérifier</h3>
+              <p>
+                Je développe le site, puis vérifie son fonctionnement sur
+                ordinateur et téléphone.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="profile-section" aria-labelledby="profile-title">
+    <div class="page-wrap" data-motion-scene="signature">
+      <div class="profile-signature">
+        <svg
+          class="profile-monogram"
+          viewBox="0 0 160 90"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            pathLength="1"
+            d="M75 26C85 3 62 4 41 19C20 34 8 62 21 73C34 84 58 71 76 46"
+          />
+          <path
+            pathLength="1"
+            d="M82 75L92 15C106 9 130 10 132 25C134 39 115 49 87 47"
+          />
+        </svg>
+        <h2 id="profile-title">Clément Patigny</h2>
+        <p>Développeur indépendant · À distance</p>
+      </div>
+      <div class="profile-copy">
+        <p class="profile-statement">
+          Je pars du{" "}
+          <span class="signed-word">
+            geste
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 110 12"
+              preserveAspectRatio="none"
+            >
+              <path pathLength="1" d="M2 9Q47 1 107 4Q81 4 66 8" />
+            </svg>
+          </span>{" "}
+          que la personne doit accomplir.
+        </p>
+        <p>
+          Dans Wordcycle, c’est retrouver un mot au bon moment. Dans Patriviz,
+          c’est comprendre pourquoi un montant a changé. J’aborde votre projet
+          de la même façon, en partant de ce que vous voulez rendre possible
+          pour vos visiteurs.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <ContactPanel
+    postcard
+    id="contact"
+    title="Parlons de"
+    accent="votre projet."
+    description="Présentez-moi votre activité et ce que vous aimeriez que vos visiteurs puissent faire."
+  />
+</Layout>

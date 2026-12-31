@@ -1,0 +1,779 @@
+---
+import { card } from "../lib/wordcycle";
+---
+
+<div class="opening-print" hidden inert aria-hidden="true">
+  <div class="sheet sheet-word">
+    <div class="sheet-page">
+      <div class="imprint">Clément Patigny</div>
+      <div class="display-word">
+        <span>De</span> <span>l’idée</span>
+      </div>
+      <div class="specimen">
+        <small>Wordcycle</small>
+        <div>
+          <span lang="en">{card.question}</span>
+          <i>{card.answer}</i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="sheet sheet-data">
+    <div class="sheet-page">
+      <div class="imprint">Conception & développement web</div>
+      <div class="display-word">
+        <span>à</span> <span>l’écran.</span>
+      </div>
+      <div class="specimen">
+        <small>Patriviz · Patrimoine fictif</small>
+        <div class="chart-sample"></div>
+      </div>
+    </div>
+  </div>
+  <div class="flying-card">
+    <div class="leaf leaf-far"></div>
+    <div class="leaf leaf-near"></div>
+    <div class="fold">
+      <div class="face">
+        <i>{card.answer}</i>
+      </div>
+      <div class="reverse"></div>
+    </div>
+  </div>
+  <div class="develop"></div>
+  <svg class="transfer" width="100%" height="100%" aria-hidden="true">
+    <defs>
+      <clipPath id="opening-develop" clipPathUnits="userSpaceOnUse">
+        <path class="mask-position" />
+      </clipPath>
+      <clipPath id="opening-pen" clipPathUnits="userSpaceOnUse">
+        <rect x="-1" y="-2" width="242" height="64" />
+      </clipPath>
+    </defs>
+    <g class="pen-position">
+      <g clip-path="url(#opening-pen)">
+        <path class="pen" />
+      </g>
+    </g>
+  </svg>
+</div>
+
+<script is:inline>
+  (() => {
+    const print = document.currentScript.previousElementSibling;
+    const root = document.documentElement;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    // An opener's sessionStorage is copied into its new tab at creation.
+    const newTabWithOpener = window.opener !== null && history.length === 1;
+    if (
+      motion.matches ||
+      (root.hasAttribute("data-returning") && !newTabWithOpener) ||
+      location.hash ||
+      scrollY > 0 ||
+      performance.getEntriesByType("navigation")[0]?.type !== "navigate"
+    )
+      return;
+    try {
+      if (sessionStorage.getItem("portfolio-entry-seen") !== "1") return;
+    } catch {
+      return;
+    }
+
+    // A background or prerendered document can become visible much later.
+    function startWhenVisible() {
+      if (document.visibilityState !== "visible") return;
+      document.removeEventListener("visibilitychange", startWhenVisible);
+      if (!motion.matches && !location.hash && scrollY === 0) play();
+    }
+    if (document.visibilityState === "visible") startWhenVisible();
+    else {
+      document.addEventListener("visibilitychange", startWhenVisible);
+      window.addEventListener(
+        "pagehide",
+        () =>
+          document.removeEventListener("visibilitychange", startWhenVisible),
+        { once: true },
+      );
+    }
+
+    function play() {
+      const hero = print.closest('[data-entrance="home"]');
+      const spread = hero?.querySelector("[data-intro-spread]");
+      if (!spread) return;
+      const wordScreen = spread.querySelector(
+        '[data-intro-screen="wordcycle"]',
+      );
+      const dataScreen = spread.querySelector('[data-intro-screen="patriviz"]');
+      const chart = spread.querySelector("[data-intro-chart]");
+      const value = spread.querySelector("[data-intro-value]");
+      const curve = chart?.querySelector("path");
+      const stocks = ["far", "near"].map((depth) =>
+        spread.querySelector('[data-intro-stock="' + depth + '"]'),
+      );
+      if (
+        !wordScreen ||
+        !dataScreen ||
+        !curve ||
+        !value ||
+        stocks.some((stock) => !stock)
+      )
+        return;
+      const screens = [wordScreen, dataScreen];
+      spread.removeAttribute("data-typeset");
+      print.querySelector(".chart-sample").append(value.cloneNode(true));
+      const drawing = curve.getAttribute("d");
+      print.querySelector(".pen").setAttribute("d", drawing);
+      // Close the inked area above the price line, extending beyond both image edges.
+      const tip = curve.getPointAtLength(curve.getTotalLength());
+      const base = curve.getPointAtLength(0);
+      print
+        .querySelector(".mask-position")
+        .setAttribute("d", drawing + ` H245 V-2000 H-5 V${base.y} Z`);
+      const sheets = print.querySelectorAll(".sheet");
+      const card = print.querySelector(".flying-card");
+      const copies = Array.from(screens, (source, i) => {
+        const copy = source.cloneNode(false);
+        copy.alt = "";
+        print.querySelector(i === 0 ? ".reverse" : ".develop").append(copy);
+        return copy;
+      });
+
+      const w = root.clientWidth;
+      const stacked = matchMedia("(max-width: 700px)").matches;
+      function place(element, rect) {
+        Object.assign(element.style, {
+          left: rect.x + "px",
+          top: rect.y + "px",
+          width: rect.width + "px",
+          height: rect.height + "px",
+        });
+      }
+      function quadrilateral(l, t, r, b, tilt = 0) {
+        return `polygon(${l}px ${t + tilt}px,${r}px ${t}px,${r}px ${b - tilt}px,${l}px ${b}px)`;
+      }
+      const view = chart.viewBox.baseVal;
+      const mapCurve = (x, y, width, height) =>
+        `translate(${x}px,${y}px) scale(${width / view.width},${height / view.height})`;
+      function register() {
+        const h = root.clientHeight;
+        const seam = Math.round(stacked ? h * 0.5 : w * 0.54);
+        const panelRects = stacked
+          ? [new DOMRect(0, 0, w, seam), new DOMRect(0, seam, w, h - seam)]
+          : [new DOMRect(0, 0, seam, h), new DOMRect(seam, 0, w - seam, h)];
+        const [word, data] = Array.from(screens, (el) =>
+          el.getBoundingClientRect(),
+        );
+        for (const [i, sheet] of sheets.entries()) {
+          const panel = panelRects[i];
+          const dest = i === 0 ? word : data;
+          place(sheet.querySelector(".sheet-page"), panel);
+          sheet.style.setProperty(
+            "--whole",
+            quadrilateral(panel.left, panel.top, panel.right, panel.bottom),
+          );
+          // A paper edge catches at the product's top corner before folding under its face.
+          sheet.style.setProperty(
+            "--hinge",
+            quadrilateral(
+              (panel.left + dest.left) / 2,
+              panel.top * 0.18 + dest.top * 0.82,
+              (panel.right + dest.right) / 2,
+              panel.bottom * 0.18 + dest.bottom * 0.82,
+              (i === 0 ? 1 : -1) * Math.min(90, panel.height * 0.13),
+            ),
+          );
+          sheet.style.setProperty(
+            "--edge",
+            quadrilateral(
+              dest.left,
+              dest.top + dest.height * 0.5,
+              dest.right,
+              dest.top + dest.height * 0.5,
+            ),
+          );
+        }
+        place(card, word);
+        const left = panelRects[0];
+        const dx = left.x + left.width * 0.5 - word.x - word.width / 2;
+        const dy = left.y + left.height * 0.51 - word.y - word.height / 2;
+        card.style.setProperty(
+          "--sketch",
+          `translate(${dx}px,${dy}px) scale(${(left.width * 0.89) / word.width},${(left.height * 0.43) / word.height})`,
+        );
+        card.style.setProperty(
+          "--swing",
+          `translate(${dx * 0.43}px,${dy * 0.56}px) rotate(-4deg) scale(1.09)`,
+        );
+        for (const [i, back] of stocks.entries()) {
+          const leaf = card.querySelectorAll(".leaf")[i];
+          const stock = getComputedStyle(back);
+          leaf.style.setProperty("--rest", stock.transform);
+          leaf.style.setProperty("--paper", stock.backgroundColor);
+        }
+        place(copies[1], data);
+        const gloss = chart.getBoundingClientRect();
+        const p = panelRects[1];
+        print.style.setProperty(
+          "--nib",
+          mapCurve(
+            p.left + p.width * 0.045,
+            p.top + p.height * 0.72,
+            p.width * 0.9,
+            2,
+          ),
+        );
+        print.style.setProperty(
+          "--drawing",
+          mapCurve(
+            p.left + p.width * 0.045,
+            p.top + p.height * 0.63,
+            p.width * 0.9,
+            p.height * 0.15,
+          ),
+        );
+        const depth = data.height * 0.23;
+        // The exact same transform drives the visible stroke and the image mask during the sweep.
+        const sweepWidth = (data.width * view.width) / (tip.x - base.x);
+        const sweepX = data.left - (base.x * sweepWidth) / view.width;
+        print.style.setProperty(
+          "--scan-in",
+          mapCurve(sweepX, data.top - depth, sweepWidth, depth),
+        );
+        print.style.setProperty(
+          "--scan-out",
+          mapCurve(sweepX, data.bottom, sweepWidth, depth),
+        );
+        print.style.setProperty(
+          "--caption",
+          mapCurve(gloss.left, gloss.top, gloss.width, gloss.height),
+        );
+      }
+      register();
+      const listeners = new AbortController();
+      const finish = () => {
+        print.hidden = true;
+        print.replaceChildren();
+        hero.removeAttribute("data-print-active");
+        listeners.abort();
+        clearTimeout(deadline);
+      };
+      const deadline = setTimeout(finish, 2450);
+      for (const type of [
+        "pointerdown",
+        "keydown",
+        "focusin",
+        "wheel",
+        "touchstart",
+        "scroll",
+        "pagehide",
+        "pageswap",
+        "hashchange",
+      ]) {
+        window.addEventListener(type, finish, {
+          capture: true,
+          passive: true,
+          signal: listeners.signal,
+        });
+      }
+      // Mobile browsers can report a resize on first paint or as their toolbar settles.
+      window.addEventListener(
+        "resize",
+        () => {
+          if (root.clientWidth !== w) finish();
+          else register();
+        },
+        { signal: listeners.signal },
+      );
+      motion.addEventListener("change", finish, { signal: listeners.signal });
+      print.addEventListener(
+        "animationend",
+        (event) => {
+          if (event.target === print) finish();
+        },
+        { signal: listeners.signal },
+      );
+      hero.setAttribute("data-print-active", "");
+      print.hidden = false;
+      void document.fonts.ready.then(() => {
+        if (!print.hidden) register();
+      });
+    }
+  })();
+</script>
+
+<style>
+  .opening-print {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    overflow: clip;
+    pointer-events: none;
+    --run: 2100ms;
+    --cut: cubic-bezier(0.65, 0.015, 0.22, 1);
+    --settle: cubic-bezier(0.18, 0.82, 0.22, 1);
+    animation: hand-over var(--run) linear both;
+  }
+  .opening-print[hidden] {
+    display: none;
+  }
+  .sheet,
+  .transfer,
+  .develop {
+    position: absolute;
+    inset: 0;
+  }
+  .sheet {
+    background: var(--site-ink);
+    color: var(--site-surface);
+    animation: paper-fold var(--run) var(--cut) both;
+  }
+  .sheet-data {
+    background: var(--patriviz-paper);
+    color: var(--patriviz-ink);
+  }
+  .sheet-page {
+    position: absolute;
+    display: grid;
+    grid-template-rows: 1fr auto 1fr;
+    align-items: center;
+    padding: clamp(1.25rem, 3.2vw, 4rem);
+    overflow: hidden;
+  }
+  .imprint {
+    align-self: start;
+    font-weight: 580;
+    font-size: clamp(0.85rem, 1.25vw, 1.25rem);
+  }
+  .sheet-data .imprint {
+    justify-self: end;
+  }
+  .display-word {
+    position: relative;
+    white-space: nowrap;
+    justify-self: end;
+    font-size: min(12.4vw, 27vh);
+    font-weight: 530;
+    line-height: 1.04;
+    letter-spacing: -0.07em;
+  }
+  .display-word {
+    animation: release-type var(--run) var(--cut) both;
+  }
+  .sheet-data .display-word {
+    justify-self: start;
+    font: italic 400 min(13.45vw, 32vh)/1.07 var(--site-serif);
+    letter-spacing: -0.045em;
+  }
+  .display-word span {
+    display: inline-block;
+    transform-origin: 0 100%;
+    animation: cast-type var(--run) var(--settle) both;
+  }
+  .display-word span + span {
+    animation-name: cut-type;
+  }
+  .sheet-data .display-word span {
+    animation-name: pull-type;
+  }
+  .specimen {
+    align-self: end;
+    position: relative;
+    padding-top: 0.55rem;
+    animation: retire-legend var(--run) linear both;
+  }
+  .specimen::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: currentColor;
+    transform-origin: left;
+    animation: rule-in 530ms var(--settle) both;
+  }
+  .specimen small {
+    font-size: clamp(0.75rem, 1vw, 1rem);
+  }
+  .specimen > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-top: 0.5rem;
+  }
+  .specimen i,
+  .chart-sample :global(strong) {
+    font: 400 clamp(1.5rem, 2.8vw, 3rem)/1.1 var(--site-serif);
+  }
+  .specimen i {
+    font-style: italic;
+  }
+  .specimen .chart-sample {
+    justify-content: flex-end;
+  }
+  .flying-card {
+    position: absolute;
+    perspective: 1000px;
+    animation: carry-card var(--run) var(--cut) both;
+  }
+  .leaf,
+  .fold,
+  .face,
+  .reverse {
+    position: absolute;
+    inset: 0;
+    border-radius: clamp(0.45rem, 0.8vw, 0.9rem);
+  }
+  .leaf {
+    border: 1px solid;
+    transform-origin: 72% 80%;
+    animation: ink-leaf var(--run) var(--cut) both;
+  }
+  .leaf-far {
+    --fan: rotate(-8deg);
+    --pencil: rotate(-2deg);
+  }
+  .leaf-near {
+    --fan: rotate(3deg);
+    --pencil: rotate(1deg);
+  }
+  .fold {
+    transform-style: preserve-3d;
+    animation: turn-card var(--run) var(--cut) both;
+  }
+  .face,
+  .reverse {
+    backface-visibility: hidden;
+    overflow: hidden;
+  }
+  .face {
+    display: grid;
+    place-items: center;
+    color: var(--site-ink);
+    animation: ink-face var(--run) var(--cut) both;
+  }
+  .face i {
+    font: italic 400 clamp(1.8rem, 5vw, 5rem)/1 var(--site-serif);
+    animation: answer-face var(--run) var(--cut) both;
+  }
+  .reverse {
+    transform: rotateX(180deg);
+    background: #101820;
+  }
+  .reverse :global(img) {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .develop {
+    clip-path: url(#opening-develop);
+    animation: develop-window var(--run) steps(1, end) both;
+  }
+  .develop :global(img) {
+    position: absolute;
+    border-radius: clamp(0.45rem, 0.8vw, 0.9rem);
+    max-width: none;
+  }
+  .transfer {
+    overflow: visible;
+  }
+  .pen {
+    fill: none;
+    stroke: #39705b;
+    stroke-width: 1.65;
+    vector-effect: non-scaling-stroke;
+    animation: trace-contrast var(--run) linear both;
+  }
+  .pen-position,
+  .mask-position {
+    transform-origin: 0 0;
+    animation: carry-curve var(--run) var(--cut) both;
+  }
+  #opening-pen rect {
+    transform-origin: left;
+    animation: rule-in 550ms var(--settle) both;
+  }
+  @keyframes carry-curve {
+    0% {
+      transform: var(--nib);
+    }
+    23%,
+    35% {
+      transform: var(--drawing);
+    }
+    44% {
+      transform: var(--scan-in);
+      animation-timing-function: cubic-bezier(0.33, 0.04, 0.35, 1);
+    }
+    70% {
+      transform: var(--scan-out);
+    }
+    99%,
+    100% {
+      transform: var(--caption);
+    }
+  }
+  @keyframes develop-window {
+    0% {
+      visibility: hidden;
+    }
+    44% {
+      visibility: visible;
+      clip-path: url(#opening-develop);
+    }
+    70%,
+    100% {
+      visibility: visible;
+      clip-path: none;
+    }
+  }
+  @keyframes trace-contrast {
+    0%,
+    44% {
+      stroke: #245c49;
+      stroke-width: 2.5;
+    }
+    51%,
+    70% {
+      stroke: #65dec0;
+      stroke-width: 2.5;
+    }
+    96%,
+    100% {
+      stroke: #39705b;
+      stroke-width: 1.65;
+    }
+  }
+  @keyframes paper-fold {
+    0%,
+    38% {
+      clip-path: var(--whole);
+    }
+    56% {
+      clip-path: var(--hinge);
+    }
+    78%,
+    100% {
+      clip-path: var(--edge);
+    }
+  }
+  @keyframes carry-card {
+    0%,
+    36% {
+      transform: var(--sketch);
+    }
+    57% {
+      transform: var(--swing);
+    }
+    87%,
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes ink-leaf {
+    0% {
+      clip-path: inset(48% 49%);
+      transform: var(--pencil);
+      border-color: var(--site-surface);
+      background: transparent;
+    }
+    19% {
+      clip-path: inset(0);
+      transform: var(--pencil);
+    }
+    38% {
+      transform: var(--fan);
+      border-color: rgb(248 240 226 / 60%);
+      background: transparent;
+    }
+    59%,
+    100% {
+      transform: var(--rest);
+      border-color: transparent;
+      background: var(--paper);
+    }
+  }
+  @keyframes turn-card {
+    0%,
+    38% {
+      transform: rotateX(0deg);
+    }
+    49% {
+      transform: rotateX(-12deg);
+    }
+    68% {
+      transform: rotateX(173deg);
+    }
+    85%,
+    100% {
+      transform: rotateX(180deg);
+    }
+  }
+  @keyframes ink-face {
+    0%,
+    42% {
+      background: transparent;
+    }
+    49%,
+    100% {
+      background: var(--wordcycle-paper);
+    }
+  }
+  @keyframes answer-face {
+    0%,
+    43% {
+      opacity: 0;
+    }
+    50%,
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes release-type {
+    0%,
+    35% {
+      clip-path: inset(-0.15em);
+      visibility: visible;
+    }
+    43%,
+    100% {
+      clip-path: inset(0 0 100%);
+      visibility: hidden;
+    }
+  }
+  @keyframes cast-type {
+    0% {
+      clip-path: inset(0 0 94%);
+      transform: translateY(0.57em) rotate(-6deg);
+    }
+    16%,
+    100% {
+      clip-path: inset(-0.12em);
+      transform: none;
+    }
+  }
+  @keyframes cut-type {
+    0%,
+    3% {
+      clip-path: inset(100% 0 0);
+      transform: translateY(-0.44em);
+    }
+    23%,
+    100% {
+      clip-path: inset(-0.12em);
+      transform: none;
+    }
+  }
+  @keyframes pull-type {
+    0%,
+    8% {
+      clip-path: polygon(-20% -25%, -10% -25%, -25% 125%, -30% 125%);
+      transform: translateX(-0.2em) skewX(-8deg);
+    }
+    26%,
+    100% {
+      clip-path: polygon(-20% -25%, 135% -25%, 117% 125%, -30% 125%);
+      transform: none;
+    }
+  }
+  @keyframes rule-in {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes retire-legend {
+    0%,
+    40% {
+      opacity: 1;
+    }
+    59%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes hand-over {
+    0%,
+    97% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  :global(.hero-section[data-print-active] .card-desk),
+  :global(.hero-section[data-print-active] .map-desk),
+  :global(.hero-section[data-print-active] .word-gloss),
+  :global(.hero-section[data-print-active] .valuation) {
+    animation: original-ink 2100ms linear both;
+  }
+  :global(.hero-section[data-print-active] .valuation svg) {
+    animation: original-curve 2100ms linear both;
+  }
+  @keyframes original-curve {
+    0%,
+    98% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes original-ink {
+    0%,
+    89% {
+      opacity: 0;
+    }
+    97%,
+    100% {
+      opacity: 1;
+    }
+  }
+  :global(.hero-section[data-print-active] .hero-copy .title-mask) {
+    animation: hero-register 2100ms cubic-bezier(0.18, 0.82, 0.22, 1) both;
+  }
+  :global(.hero-section[data-print-active] .hero-intro > *) {
+    animation: hero-copy-register 2100ms cubic-bezier(0.18, 0.82, 0.22, 1) both;
+  }
+  @keyframes hero-register {
+    0%,
+    46% {
+      clip-path: inset(0 0 103%);
+      transform: translateY(0.35em);
+    }
+    77%,
+    100% {
+      clip-path: inset(-0.12em -0.1em);
+      transform: none;
+    }
+  }
+  @keyframes hero-copy-register {
+    0%,
+    55% {
+      clip-path: inset(0 100% 0 0);
+    }
+    84%,
+    100% {
+      clip-path: inset(-0.2rem);
+    }
+  }
+  @media (max-width: 700px) {
+    .sheet-page {
+      padding: clamp(1rem, 5vw, 2rem);
+    }
+    .display-word {
+      font-size: min(21vw, 18vh);
+      justify-self: start;
+    }
+    .sheet-data .display-word {
+      font-size: min(24vw, 22vh);
+      justify-self: end;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .opening-print {
+      display: none;
+    }
+  }
+</style>

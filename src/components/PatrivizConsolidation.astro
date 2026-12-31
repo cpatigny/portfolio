@@ -1,0 +1,129 @@
+---
+import { euros, latestValuation, valuationMonth } from "../lib/patriviz";
+
+const { date, total, pea, life, cto } = latestValuation;
+const accounts = [
+  { label: "PEA", value: pea },
+  { label: "Assurance-vie", value: life },
+  { label: "Compte-titres", value: cto },
+  { label: "Autres comptes", value: total - pea - life - cto },
+];
+const month = valuationMonth.format(Date.parse(date));
+---
+
+<figure class="consolidation" data-motion-scene="consolidation">
+  <figcaption>Données fictives · {month}</figcaption>
+  <div class="entries">
+    <dl>
+      {accounts.map(({ label, value }) => (
+        <div class="account-entry">
+          <dt>{label}</dt>
+          <dd>{euros.format(value)}</dd>
+        </div>
+      ))}
+    </dl>
+    <div class="junction" aria-hidden="true">
+      <svg viewBox="0 0 100 80" preserveAspectRatio="none">
+        {accounts.map((_, i) => {
+          const y = 10 + i * 20;
+          return <path d={`M0 ${y} C45 ${y} 55 40 86 40 H100`} />;
+        })}
+      </svg>
+    </div>
+    <div class="balance">
+      <span>Patrimoine total</span>
+      <strong>{euros.format(total)}</strong>
+    </div>
+  </div>
+</figure>
+
+<style>
+  .consolidation {
+    margin: 0;
+    color: var(--patriviz-ink);
+    container-type: inline-size;
+    font-variant-numeric: tabular-nums;
+  }
+  figcaption {
+    margin-bottom: 1rem;
+    font-size: 0.8rem;
+  }
+  .entries {
+    display: grid;
+    grid-template-columns: auto minmax(1rem, 1fr) auto;
+    align-items: center;
+  }
+  dl,
+  dd {
+    margin: 0;
+  }
+  dl {
+    display: grid;
+    grid-auto-rows: minmax(2rem, 1fr);
+  }
+  .account-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(0.35rem, 4cqi, 2rem);
+    font-size: clamp(0.75rem, 2.8cqi, 1rem);
+  }
+  dd {
+    font-weight: 650;
+  }
+  .junction {
+    position: relative;
+    align-self: stretch;
+    margin-inline: 0.3rem;
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.2;
+    vector-effect: non-scaling-stroke;
+  }
+  .balance {
+    display: grid;
+  }
+  .balance span {
+    font-size: clamp(0.75rem, 2.6cqi, 0.9rem);
+  }
+  .balance strong {
+    font-family: var(--site-serif);
+    font-size: clamp(1.7rem, 8cqi, 3.8rem);
+    font-weight: 400;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  @container (max-width: 18rem) {
+    .entries {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.6rem;
+    }
+    dl {
+      grid-auto-rows: auto;
+    }
+    .account-entry {
+      flex-wrap: wrap;
+      min-height: 2rem;
+      gap: 0.1rem 0.5rem;
+    }
+    .junction {
+      display: none;
+    }
+    .balance {
+      border-top: 1px solid currentColor;
+      padding-top: 0.5rem;
+    }
+    .balance strong {
+      white-space: normal;
+    }
+  }
+</style>

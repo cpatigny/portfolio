@@ -1,0 +1,192 @@
+---
+import { euros, peaPositions, peaValue } from "../lib/patriviz";
+let offset = 0;
+const slices = peaPositions.map(({ amount, color }) => {
+  const start = offset;
+  const share = (amount / peaValue) * 100;
+  offset += share;
+  return { start, share, color };
+});
+// Both halves of the track have equal lengths: a straight register followed by one lap.
+const registerStart = 50 - 2 * Math.PI * 38;
+---
+
+<figure class="pea-ticket">
+  <figcaption>
+    <small>Compte fictif</small>
+    <strong>PEA Bourse Direct</strong>
+    <b class="pea-value">{euros.format(peaValue)}</b>
+  </figcaption>
+  <div class="holdings">
+    <svg class="allocation" viewBox="0 0 100 100" aria-hidden="true">
+      <g>
+        {slices.map(({ start, share, color }) => (
+          <path
+            d={`M${registerStart} 12 H50 A38 38 0 1 1 50 88 A38 38 0 1 1 50 12`}
+            fill="none"
+            stroke={color}
+            stroke-width="15"
+            pathLength="200"
+            stroke-dasharray={`${share} 200`}
+            stroke-dashoffset={-(100 + start)}
+            style={{ "--from": -start, "--to": -(100 + start) }}
+          />
+        ))}
+      </g>
+    </svg>
+    <dl>
+      {peaPositions.map(({ label, color, amount }) => (
+        <div>
+          <dt>
+            <i style={{ backgroundColor: color }}></i>
+            {label}
+          </dt>
+          <dd>{euros.format(amount)}</dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+</figure>
+<style>
+  .pea-ticket {
+    width: min(100%, 25rem);
+    position: relative;
+    margin: clamp(-3rem, -3vw, -1rem) 0 0 auto;
+    padding: clamp(0.85rem, 2vw, 1.35rem);
+    border: 1px solid #79988a;
+    border-radius: 0.65rem;
+    background: #edf2eb;
+    color: #172e28;
+    box-shadow: 0 0.45rem 1.6rem #0a161c38;
+  }
+  figcaption {
+    display: grid;
+    gap: 0.12rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid #bdccc2;
+  }
+  small {
+    font-size: 0.77rem;
+    color: #406153;
+  }
+  strong {
+    font-size: clamp(1.05rem, 2vw, 1.5rem);
+    line-height: 1.12;
+  }
+  .holdings {
+    display: grid;
+    grid-template-columns: clamp(2.5rem, 5vw, 4.4rem) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(0.65rem, 1.4vw, 1.2rem);
+    padding-top: 0.75rem;
+  }
+  figcaption {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    column-gap: 0.6rem;
+  }
+  figcaption small {
+    grid-column: 1/-1;
+  }
+  .pea-value {
+    font: 400 clamp(1.7rem, 2.7vw, 2.45rem)/1 var(--site-serif);
+    white-space: nowrap;
+    letter-spacing: -0.04em;
+  }
+  .allocation {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .allocation {
+      transform-origin: left top;
+      animation: gather-register 780ms var(--motion-settle)
+        calc(var(--case-cue) + 390ms) backwards;
+    }
+    @keyframes gather-register {
+      from {
+        transform: translateY(calc(-50% - 0.5rem)) scaleX(4.3);
+      }
+      42% {
+        transform: translateY(calc(-50% - 0.5rem));
+      }
+      to {
+        transform: none;
+      }
+    }
+    .allocation path,
+    .allocation g {
+      animation: wind-register 640ms linear calc(var(--case-cue) + 575ms)
+        backwards;
+    }
+    .allocation g {
+      animation-name: register-scale;
+    }
+    @keyframes wind-register {
+      from {
+        stroke-dashoffset: var(--from);
+      }
+      to {
+        stroke-dashoffset: var(--to);
+      }
+    }
+    @keyframes register-scale {
+      from {
+        transform: translate(79px, 42px) scale(0.38);
+      }
+      /* Keep the straight tail and the forming arc inside the same plotting area. */
+      25% {
+        transform: translate(58px, 30px) scale(0.4);
+      }
+      50% {
+        transform: translate(43px, 19px) scale(0.54);
+      }
+      75% {
+        transform: translate(13px, 7px) scale(0.85);
+      }
+      88%,
+      100% {
+        transform: none;
+      }
+    }
+  }
+  @media (max-width: 440px) {
+    figcaption {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pea-value {
+      margin-top: 0.25rem;
+    }
+  }
+  dl {
+    display: grid;
+    gap: 0.26rem;
+    font-size: clamp(0.75rem, 1.25vw, 0.94rem);
+  }
+  dl div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+  }
+  dt {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+  }
+  i {
+    height: 0.5em;
+    width: 0.5em;
+    flex: none;
+  }
+  dd {
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+  }
+  @media (max-width: 500px) {
+    .pea-ticket {
+      width: 92%;
+    }
+  }
+</style>

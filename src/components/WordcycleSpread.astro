@@ -1,0 +1,134 @@
+---
+import { card } from "../lib/wordcycle";
+import ProjectScreenshot from "./ProjectScreenshot.astro";
+import { projects } from "../config/projects";
+const questionWords = card.question.split(" ");
+---
+
+<a
+  class="session-print project-art"
+  href={projects.wordcycle.href}
+  data-motion-scene="session"
+>
+  <span class="sr-only">Découvrir Wordcycle.</span>
+  <div class="printed-stack">
+    <div class="slip example">
+      <small>En contexte</small>
+      <em lang="en">{card.example}</em>
+    </div>
+    <div class="slip answer">
+      <small>Français</small>
+      <em>{card.answer}</em>
+    </div>
+    <div class="slip prompt">
+      <small>Anglais</small>
+      <em lang="en">
+        {questionWords.slice(0, 2).join(" ")}
+        <br />
+        {questionWords.slice(2).join(" ")}
+      </em>
+      <span aria-hidden="true">↔</span>
+    </div>
+  </div>
+  <div class="session-board">
+    <ProjectScreenshot project="wordcycle" />
+  </div>
+  <div class="session-review">
+    <ProjectScreenshot project="wordcycle" placement="support" />
+  </div>
+</a>
+<style>
+  .session-print {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 0.45fr) minmax(0, 1fr);
+    gap: 4%;
+    align-items: center;
+    padding: clamp(1rem, 4vw, 4rem) 4% clamp(1.6rem, 6vw, 6rem);
+    color: var(--site-ink);
+    background: var(--wordcycle-paper);
+    overflow: clip;
+    container-type: inline-size;
+  }
+  .printed-stack {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    margin-inline: 4%;
+    align-self: center;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .slip {
+    min-width: 0;
+    width: 100%;
+    grid-area: 1/1;
+    position: relative;
+    display: grid;
+    align-content: space-between;
+    gap: 0.3em;
+    padding: 7%;
+    aspect-ratio: 1.04;
+    border-radius: 0.25rem;
+    transform-origin: 30% 82%;
+    box-shadow: 0 0.6rem 1.3rem -0.9rem #3b192f8a;
+  }
+  .slip small {
+    font-size: clamp(0.65rem, 1.15cqw, 1.2rem);
+  }
+  .slip em {
+    font: italic 400 clamp(1.55rem, 4.35cqw, 4.7rem)/0.96 var(--site-serif);
+    letter-spacing: -0.04em;
+  }
+  .slip span {
+    font: 400 1.35rem/1 var(--site-serif);
+  }
+  .prompt {
+    background: #532032;
+    color: #f8ecd8;
+    transform: rotate(-4deg);
+  }
+  .answer {
+    background: #edc894;
+    transform: translate(3%, -8%) rotate(2deg);
+  }
+  .example {
+    background: #f9edda;
+    transform: translate(6%, -15%) rotate(7deg);
+  }
+  .session-board {
+    position: relative;
+    width: 96%;
+    box-shadow: 0 1.15rem 2rem -0.8rem #3f242155;
+    border-radius: var(--site-radius);
+  }
+  .session-review {
+    position: absolute;
+    width: 33%;
+    right: 2.4%;
+    bottom: 3.5%;
+    border-radius: var(--site-radius);
+    box-shadow: 0 0.8rem 1.6rem -0.5rem #2a1e2190;
+  }
+  .session-print :global(.product-screenshot) {
+    margin: 0;
+    width: 100%;
+  }
+  @media (max-width: 600px) {
+    .session-print {
+      grid-template-columns: minmax(0, 0.45fr) minmax(0, 1fr);
+      padding: 1.8rem 3% 2.2rem;
+      gap: 3%;
+    }
+    .session-review {
+      width: 39%;
+    }
+    .slip span {
+      font-size: 0.9rem;
+    }
+    .slip em {
+      font-size: clamp(1rem, 5cqw, 1.75rem);
+    }
+  }
+</style>

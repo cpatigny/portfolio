@@ -1,0 +1,44 @@
+---
+import { Image } from "astro:assets";
+import { projects, type Project, type ProjectId } from "../config/projects";
+
+interface Props {
+  project: ProjectId;
+  placement?: "hero" | "card" | "project" | "support";
+  loading?: "eager" | "lazy";
+}
+
+const {
+  project,
+  placement = "card",
+  loading = placement === "hero" || placement === "project" ? "eager" : "lazy",
+} = Astro.props;
+const editorialPreview = placement === "hero" || placement === "support";
+const { screenshot }: Project = projects[project];
+const src = editorialPreview
+  ? (screenshot.preview ?? screenshot.src)
+  : screenshot.src;
+const alt = editorialPreview ? "" : screenshot.alt;
+const sizes = {
+  hero: "(max-width: 640px) 75vw, (max-width: 1150px) 60vw, 720px",
+  card: "(max-width: 700px) 90vw, (max-width: 1400px) 83vw, 1160px",
+  project: "(max-width: 700px) 92vw, (max-width: 1400px) 83vw, 1160px",
+  support: "(max-width: 640px) 46vw, 450px",
+};
+const primary = placement === "project";
+---
+
+<div class="product-screenshot">
+  <Image
+    data-intro-screen={placement === "hero" ? project : undefined}
+    src={src}
+    alt={alt}
+    width={1200}
+    widths={[320, 480, 640, 960, 1200]}
+    sizes={sizes[placement]}
+    loading={loading}
+    fetchpriority={primary ? "high" : placement === "hero" ? "auto" : "low"}
+    format="webp"
+    quality={82}
+  />
+</div>

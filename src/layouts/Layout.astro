@@ -1,0 +1,261 @@
+---
+import LinkIcon from "../components/LinkIcon.astro";
+import "../styles/global.css";
+import "../styles/editorial-motion.css";
+import type { ImageMetadata } from "astro";
+import { studies } from "../config/projects";
+import { siteConfig } from "../config/site";
+import { canonicalUrl, robotsDirective } from "../lib/seo";
+import bodyFont from "@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url";
+import editorialRoman from "../assets/fonts/instrument-serif.woff2?url";
+import editorialItalic from "../assets/fonts/instrument-serif-italic.woff2?url";
+
+type Props = {
+  title: string;
+  description: string;
+} & (
+  | {
+      noindex?: false;
+      image: ImageMetadata;
+      imageAlt: string;
+    }
+  | { noindex: true; image?: never; imageAlt?: never }
+);
+
+const { title, description, image, imageAlt, noindex = false } = Astro.props;
+const canonical = noindex
+  ? undefined
+  : canonicalUrl(Astro.url.pathname, Astro.site);
+const robots = noindex
+  ? "noindex, nofollow"
+  : robotsDirective(siteConfig.indexable, Astro.site);
+const socialImage =
+  image && Astro.site ? new URL(image.src, Astro.site).href : undefined;
+const contactHref = "/#contact";
+const surface = Astro.url.pathname.split("/").filter(Boolean).at(-1) ?? "home";
+const currentStudy = studies.find(
+  (study) => study.href === Astro.url.pathname.replace(/\/?$/, "/"),
+);
+const sectionLinks = [
+  {
+    href: "/#projets",
+    label: "Projets",
+    current: currentStudy ? ("location" as const) : undefined,
+  },
+  { href: "/#services", label: "Services" },
+  { href: "/#methode", label: "Méthode" },
+];
+const headerLinks = [
+  {
+    href: "/",
+    label: "Accueil",
+    current: surface === "home" ? ("page" as const) : undefined,
+  },
+  ...sectionLinks,
+];
+const footerLinks = currentStudy ? headerLinks : sectionLinks;
+const mobileLinks = [
+  ...headerLinks,
+  { href: contactHref, label: "Me contacter", current: undefined },
+];
+---
+
+<!doctype html>
+<html lang={siteConfig.language} data-surface={surface}>
+  <head>
+    <meta charset="utf-8" />
+    <!-- The document must opt in before pagereveal, including on a cached navigation. -->
+    <style is:inline>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+    </style>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#eee3d2" />
+    <link
+      rel="preload"
+      href={bodyFont}
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="preload"
+      href={editorialItalic}
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
+    {surface === "home" && (
+      <link
+        rel="preload"
+        href={editorialRoman}
+        as="font"
+        type="font/woff2"
+        crossorigin="anonymous"
+      />
+    )}
+    <script is:inline>
+      const root = document.documentElement;
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+
+      try {
+        const key = "portfolio-entry-seen";
+        root.toggleAttribute(
+          "data-returning",
+          sessionStorage.getItem(key) === "1",
+        );
+        sessionStorage.setItem(key, "1");
+      } catch {
+        // The default entrance also works if session storage is disabled.
+      }
+
+      let activeTransition;
+      function watchTransition(transition) {
+        if (!transition) return;
+        void transition.ready.catch(() => {});
+        activeTransition = transition;
+        if (reduce.matches) transition.skipTransition();
+        const clear = () => {
+          if (activeTransition !== transition) return;
+          root.removeAttribute("data-curtain");
+          activeTransition = undefined;
+        };
+        void transition.finished.then(clear, clear);
+      }
+
+      reduce.addEventListener("change", () => {
+        if (reduce.matches) activeTransition?.skipTransition();
+      });
+      window.addEventListener("pageswap", (event) =>
+        watchTransition(event.viewTransition),
+      );
+      window.addEventListener("pagereveal", ({ viewTransition }) => {
+        root.toggleAttribute("data-page-transition", Boolean(viewTransition));
+        root.toggleAttribute(
+          "data-curtain",
+          Boolean(viewTransition) && !reduce.matches,
+        );
+        watchTransition(viewTransition);
+      });
+    </script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={robots} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content={siteConfig.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    {socialImage && image && (
+      <>
+        <meta property="og:image" content={socialImage} />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content={String(image.width)} />
+        <meta property="og:image:height" content={String(image.height)} />
+        <meta property="og:image:alt" content={imageAlt} />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={socialImage} />
+        <meta name="twitter:image:alt" content={imageAlt} />
+      </>
+    )}
+    <meta
+      name="twitter:card"
+      content={socialImage ? "summary_large_image" : "summary"}
+    />
+    <slot name="head" />
+  </head>
+  <body>
+    <div class="curtain-name" aria-hidden="true">
+      {currentStudy?.name ?? siteConfig.name}
+    </div>
+    <a class="skip-link" href="#main">
+      Aller au contenu
+    </a>
+    <header class="site-header">
+      <div class="page-wrap header-inner">
+        <a class="brand" href="/" aria-label="Clément Patigny, accueil">
+          Clément Patigny
+        </a>
+        <nav class="desktop-nav" aria-label="Navigation principale">
+          {headerLinks.map(({ href, label, current }) => (
+            <a href={href} aria-current={current}>
+              {label}
+            </a>
+          ))}
+        </nav>
+        <a class="header-contact" href={contactHref}>
+          <span>Me contacter</span>
+          <LinkIcon kind="down" />
+        </a>
+        <details class="mobile-nav">
+          <summary>
+            <span class="menu-open-label">Menu</span>
+            <span class="menu-close-label">Fermer</span>
+            <i class="menu-glyph" aria-hidden="true"></i>
+          </summary>
+          <nav aria-label="Navigation mobile">
+            {mobileLinks.map(({ href, label, current }, i) => (
+              <a href={href} aria-current={current} style={{ "--row": i }}>
+                <span>{label}</span>
+                <LinkIcon kind={href === "/" ? "back" : "down"} />
+              </a>
+            ))}
+          </nav>
+        </details>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="page-wrap footer-inner">
+        <div>
+          <a class="footer-brand" href="/">
+            Clément Patigny
+          </a>
+          <p>
+            Sites web, interfaces et applications. Collaboration à distance.
+          </p>
+        </div>
+        <nav class="footer-links" aria-label="Pied de page">
+          {footerLinks.map(({ href, label }) => (
+            <a href={href}>{label}</a>
+          ))}
+          <a href={contactHref}>Contact</a>
+        </nav>
+        <p class="footer-note">© {new Date().getFullYear()} Clément Patigny</p>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<script>
+  import { initMobileNav } from "../scripts/mobile-nav";
+  const menu = document.querySelector<HTMLDetailsElement>(".mobile-nav");
+  if (menu) initMobileNav(menu);
+
+  const scenes = document.querySelectorAll("[data-motion-scene]");
+  const motionPreference = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  );
+
+  if (
+    scenes.length &&
+    "IntersectionObserver" in window &&
+    !motionPreference.matches
+  ) {
+    void import("../scripts/project-motion").then(
+      ({ initProjectMotion }) => initProjectMotion(scenes, motionPreference),
+      () =>
+        console.warn("Animations indisponibles, affichage statique conservé."),
+    );
+  }
+</script>

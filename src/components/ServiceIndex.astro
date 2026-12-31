@@ -1,0 +1,507 @@
+---
+import { card, words } from "../lib/wordcycle";
+import LinkIcon from "./LinkIcon.astro";
+import ReadingControl from "./ReadingControl.astro";
+import {
+  serviceScale,
+  timeFraction,
+  valuations,
+  latestValuation as last,
+  firstValuation,
+  valuationPeriod,
+} from "../lib/patriviz";
+import { projects } from "../config/projects";
+
+const plotY = (value: number) =>
+  105 -
+  ((value - serviceScale.min) / (serviceScale.max - serviceScale.min)) * 100;
+const lines = (
+  [
+    ["Assurance-vie", "life"],
+    ["PEA", "pea"],
+  ] as const
+).map(([label, column]) => ({
+  label,
+  y: plotY(last[column]),
+  path: valuations
+    .map(
+      (sample, i) =>
+        `${i ? "L" : "M"}${(5 + 175 * timeFraction(sample.date, firstValuation.date, last.date)).toFixed(2)} ${plotY(sample[column]).toFixed(2)}`,
+    )
+    .join(" "),
+}));
+const services = [
+  {
+    print: "page",
+    title: "Sites vitrines",
+    description:
+      "Présenter votre activité, montrer vos réalisations et permettre à vos visiteurs de vous contacter.",
+  },
+  {
+    print: "compare",
+    title: "Interfaces web",
+    description:
+      "Rendre vos données lisibles pour que l’information importante se trouve d’un coup d’œil.",
+    link: "Le comparateur de Patriviz",
+    href: projects.patriviz.href + "#patriviz-comparateur",
+  },
+  {
+    print: "sentence",
+    title: "Applications sur mesure",
+    description:
+      "Construire un outil autour d’une tâche que vous répétez ou d’un service que vous voulez proposer en ligne.",
+    link: "L’Atelier de Wordcycle",
+    href: projects.wordcycle.href + "#wordcycle-atelier",
+  },
+];
+---
+
+<div class="service-index">
+  {services.map((service) => (
+    <article data-motion-scene="service" data-print={service.print}>
+      <div class="specimen" aria-hidden="true">
+        {service.print === "page" && (
+          <div class="page-sample">
+            <div class="sample-sheet">
+              <div class="sample-nav">
+                <b>Clément Patigny</b>
+                <span>Projets · Contact</span>
+                <i>Menu</i>
+              </div>
+              <div class="sample-title">
+                Des sites web
+                <br />
+                <em>qui donnent envie.</em>
+              </div>
+              <span class="sample-contact">Me contacter ↓</span>
+            </div>
+          </div>
+        )}
+        {service.print === "compare" && (
+          <div class="compare-sample">
+            <div class="plot-heading">
+              <strong>Patriviz</strong>
+              <small>{valuationPeriod}</small>
+            </div>
+            <svg viewBox="0 0 280 118" focusable="false">
+              {[20, 55, 90].map((y) => (
+                <path class="plot-rule" d={`M5 ${y}H275`} />
+              ))}
+              {lines.map(({ label, y, path }) => (
+                <g class="quote-series">
+                  <path class="quote-line" d={path} pathLength="1" />
+                  <circle cx="180" cy={y} r="3.3" />
+                  <text x="191" y={y + 4}>
+                    {label}
+                  </text>
+                </g>
+              ))}
+            </svg>
+          </div>
+        )}
+        {service.print === "sentence" && (
+          <div class="sentence-sample">
+            <div class="mast">
+              Wordcycle <i>↔</i>
+            </div>
+            <em>{card.translation}</em>
+            <div class="tiles" lang="en">
+              {words.map((word) => (
+                <span>{word}</span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      <h3>{service.title}</h3>
+      <p>{service.description}</p>
+      {service.print === "page" ? (
+        <ReadingControl label="Aperçu téléphone" />
+      ) : (
+        <a class="text-link" href={service.href}>
+          {service.link} <LinkIcon kind="forward" />
+        </a>
+      )}
+    </article>
+  ))}
+</div>
+<style>
+  .service-index {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(0.65rem, 1.8vw, 2rem);
+  }
+  article {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .specimen {
+    container-type: inline-size;
+    display: grid;
+    place-items: center;
+    overflow: clip;
+    isolation: isolate;
+    width: 100%;
+    aspect-ratio: 1.55;
+    background: #dccbb2;
+    color: #532337;
+  }
+
+  [data-print="sentence"] .specimen {
+    background: #e8c99e;
+    color: #532337;
+  }
+  .page-sample,
+  .compare-sample,
+  .sentence-sample {
+    position: relative;
+    width: 80%;
+    height: 80%;
+    padding: 5%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .page-sample {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    container-type: inline-size;
+    isolation: isolate;
+    --edge: 7%;
+  }
+  .sample-sheet {
+    position: absolute;
+    inset: 9% var(--edge);
+    background: var(--site-surface);
+    border: 1px solid #aa927c;
+    box-shadow: 0 0.6rem 1rem -0.8rem #50253788;
+    border-radius: 0.4rem;
+  }
+  .sample-nav,
+  .sample-title,
+  .sample-contact {
+    position: absolute;
+    left: 6%;
+  }
+  .sample-nav {
+    inset: 6% 6% auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--site-line);
+    padding-bottom: 2%;
+    font-size: clamp(0.6rem, 2.8cqw, 1rem);
+  }
+  .sample-nav i {
+    position: absolute;
+    right: 0;
+    opacity: 0;
+    font-style: normal;
+  }
+  .sample-title {
+    top: 29%;
+    font-size: clamp(1.1rem, 7.6cqw, 3.2rem);
+    line-height: 0.96;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+    transform-origin: left center;
+  }
+  .sample-title em {
+    font-family: var(--site-serif);
+  }
+  .sample-contact {
+    bottom: 8%;
+    padding: 0.35em 0.8em;
+    font-weight: 600;
+    font-size: clamp(0.65rem, 2.9cqw, 1rem);
+    color: var(--site-surface);
+    background: var(--site-ink);
+    border-radius: 0.2em;
+  }
+  .service-index article:has(input:checked) .sample-sheet {
+    inset-inline: 29%;
+    border-radius: 0.65rem;
+  }
+  article:has(input:checked) .sample-title {
+    transform: scale(0.64);
+  }
+  article:has(input:checked) .sample-nav span {
+    opacity: 0;
+  }
+  article:has(input:checked) .sample-nav i {
+    opacity: 1;
+  }
+  article:has(input:checked) .sample-contact {
+    transform: translateY(-18%);
+  }
+  article :global(.reading-control) {
+    margin-top: auto;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sample-sheet {
+      transition:
+        inset-inline 620ms cubic-bezier(0.58, 0.02, 0.15, 1),
+        border-radius 560ms;
+    }
+    .sample-nav :is(i, span) {
+      transition: opacity 110ms ease 170ms;
+    }
+    .sample-title {
+      transition: transform 620ms cubic-bezier(0.45, 0.02, 0.15, 1);
+    }
+    .sample-contact {
+      transition: transform 420ms ease;
+    }
+  }
+  .mast {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: clamp(0.65rem, 3cqw, 1.1rem);
+    font-weight: 620;
+    line-height: 1.2;
+    padding-bottom: 2.4%;
+    border-bottom: 1px solid currentColor;
+  }
+  .mast i {
+    font-style: normal;
+  }
+  .sentence-sample em {
+    font: italic 400 1.15em/0.98 var(--site-serif);
+  }
+  [data-print="compare"] .specimen {
+    background: #14362f;
+    color: #f1f3e8;
+  }
+  .service-index .specimen .compare-sample {
+    width: 100%;
+    height: 100%;
+    padding: 8% 7%;
+    justify-content: center;
+    gap: 7%;
+    aspect-ratio: auto;
+  }
+  .plot-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.45rem;
+  }
+  .plot-heading strong {
+    font: 400 8.6cqw/1 var(--site-serif);
+    letter-spacing: -0.04em;
+  }
+  .plot-heading small {
+    font-size: clamp(0.65rem, 2.7cqw, 0.95rem);
+    color: #c7d9cf;
+  }
+  .compare-sample svg {
+    width: 100%;
+    height: auto;
+    max-height: 72%;
+    overflow: visible;
+  }
+  .plot-rule {
+    fill: none;
+    stroke: #759485;
+    stroke-opacity: 0.35;
+    stroke-dasharray: 1 4;
+  }
+  .quote-series {
+    color: #e6c793;
+  }
+  .quote-series:last-child {
+    color: #8ad6b9;
+  }
+  .quote-line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-dasharray: 1;
+    stroke-linecap: round;
+  }
+  .quote-series circle,
+  .quote-series text {
+    fill: currentColor;
+  }
+  .quote-series text {
+    font:
+      500 13px "Hanken Grotesk Variable",
+      sans-serif;
+  }
+  .sentence-sample {
+    background: #542437;
+    color: #f9edda;
+    transform: rotate(2deg);
+    box-shadow: 0.8cqw 1cqw 0 #b28f69;
+  }
+  .sentence-sample em {
+    font-size: 8cqw;
+    letter-spacing: -0.025em;
+  }
+  .tiles {
+    display: flex;
+    gap: 0.7cqw;
+    flex-wrap: wrap;
+  }
+  .tiles span {
+    display: inline-block;
+    padding: 0.18em 0.38em;
+    border-radius: 0.16em;
+    background: #f6e8d0;
+    color: #532237;
+    font-size: clamp(0.63rem, 3.25cqw, 1.15rem);
+  }
+  h3 {
+    margin: clamp(0.75rem, 2vw, 1.5rem) 0 0.45rem;
+    font-size: clamp(1.7rem, 2.8vw, 3rem);
+    line-height: 1.04;
+    letter-spacing: -0.055em;
+  }
+  p {
+    max-width: 37ch;
+    color: var(--site-muted);
+    font-size: clamp(1rem, 1.25vw, 1.2rem);
+  }
+  .text-link {
+    padding-top: 0.75rem;
+    margin-top: auto;
+  }
+  a.text-link {
+    position: static;
+  }
+  a.text-link::after {
+    display: none;
+  }
+  .text-link::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .specimen > div {
+      transition:
+        rotate 280ms ease,
+        scale 350ms ease;
+    }
+    article:has(a:hover, a:focus-visible) .specimen > div {
+      rotate: -1deg;
+      scale: 1.045;
+    }
+  }
+  @media (min-width: 801px) {
+    .service-index {
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr) minmax(0, 1fr);
+      gap: 0;
+    }
+    .specimen {
+      aspect-ratio: auto;
+      height: clamp(11.5rem, 19vw, 22rem);
+    }
+    article > :is(h3, p, a) {
+      margin-inline-end: clamp(1rem, 3vw, 3rem);
+    }
+    article + article > :is(h3, p, a) {
+      margin-inline-start: clamp(0.65rem, 1.6vw, 1.8rem);
+    }
+  }
+  @media (max-width: 800px) {
+    .service-index {
+      grid-template-columns: 1fr;
+      gap: 1.8rem;
+    }
+    article {
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+      column-gap: 5%;
+      align-content: center;
+      align-items: start;
+    }
+    .specimen {
+      grid-row: span 3;
+      align-self: stretch;
+      min-height: 8.5rem;
+      aspect-ratio: auto;
+    }
+    .specimen > div {
+      height: auto;
+      aspect-ratio: 1.4;
+      align-self: center;
+    }
+    h3 {
+      margin: 0.35rem 0;
+    }
+  }
+  @media (max-width: 800px) {
+    [data-print="page"] .specimen {
+      grid-template-rows: minmax(0, 1fr);
+    }
+    [data-print="page"] .page-sample {
+      aspect-ratio: auto;
+      height: 100%;
+      width: 100%;
+    }
+    .service-index article:first-child {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    }
+    .service-index article {
+      border-top: 1px solid var(--site-line);
+      padding-top: 1rem;
+    }
+    article .text-link {
+      padding-top: 0.35rem;
+      min-height: 44px;
+    }
+  }
+  @media (max-width: 540px) {
+    .service-index {
+      gap: 1.2rem;
+    }
+    .service-index article:first-child {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    [data-print="page"] .specimen {
+      grid-row: auto;
+      height: clamp(10rem, 52vw, 15rem);
+    }
+    [data-print="page"] h3 {
+      margin-top: 0.75rem;
+    }
+    article:not(:first-child) {
+      grid-template-columns: minmax(0, 1fr) 28%;
+      align-items: center;
+      gap: 0.15rem 1rem;
+    }
+    article:not(:first-child) .specimen {
+      grid-column: 2;
+      grid-row: 1 / 4;
+      height: 6rem;
+      min-height: 0;
+      align-self: center;
+    }
+    article:not(:first-child) :is(p, h3, a) {
+      grid-column: 1;
+    }
+    .specimen .plot-heading small,
+    .sentence-sample .mast {
+      display: none;
+    }
+    .sentence-sample .tiles {
+      gap: 2px;
+    }
+    .sentence-sample .tiles span {
+      font-size: 0.34rem;
+    }
+    .sentence-sample em {
+      font-size: 15cqw;
+    }
+    .specimen .plot-heading strong {
+      font-size: 18cqw;
+    }
+  }
+</style>
