@@ -4,5 +4,7 @@ export const siteConfig = {
   description:
     "Clément Patigny conçoit et développe à distance des sites vitrines, des interfaces et des applications web.",
   email: "contact@clementpatigny.com",
+  legal: "/mentions-legales/",
+  privacy: "/confidentialite/",
   indexable: true,
 } as const;

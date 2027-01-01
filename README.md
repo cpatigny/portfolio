@@ -89,6 +89,8 @@ Après publication, lancer `npm run test:production`. En cas de régression, sus
 
 ## Configuration initiale et suivi
 
+Le pied de page donne accès aux [mentions légales](https://clementpatigny.com/mentions-legales/) et à la [politique de confidentialité](https://clementpatigny.com/confidentialite/). Ces pages publiques sont en `noindex` et exclues du sitemap. Vérifier leurs informations lors de tout changement de statut, de prestataire, de traitement de données ou de configuration des statistiques.
+
 Le domaine public est `clementpatigny.com`. Lors d’une reprise ou d’un changement de domaine, vérifier le rattachement au Worker, les URL canoniques, la page 404 et les aperçus sociaux. Soumettre le [sitemap](https://clementpatigny.com/sitemap-index.xml) dans Google Search Console. Vérifier périodiquement les textes, les liens des démos et les mentions légales nécessaires à l’activité.
 
 Les skills et les hooks des assistants de développement restent locaux et facultatifs. Le dépôt conserve les consignes dans `AGENTS.md` et les choix de conception dans `PRODUCT.md` et `DESIGN.md`. Aucune skill n’est nécessaire pour construire ou servir le site.

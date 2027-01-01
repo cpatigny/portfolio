@@ -1,0 +1,63 @@
+---
+import LegalLayout from "../layouts/LegalLayout.astro";
+import { siteConfig } from "../config/site";
+---
+
+<LegalLayout
+  title="Mentions"
+  accent="légales"
+  description="Éditeur, coordonnées professionnelles et hébergeur du portfolio de Clément Patigny."
+>
+  <section>
+    <h2>Éditeur du site</h2>
+    <div>
+      <p>
+        Le portfolio <a href="/">{Astro.site?.hostname}</a> est édité par{" "}
+        <strong>{siteConfig.name} EI</strong>, entrepreneur individuel.
+      </p>
+      <p>
+        Chez HELLODOM
+        <br />
+        173 rue de Courcelles
+        <br />
+        75017 Paris, France
+      </p>
+      <p>
+        Immatriculation au Registre national des entreprises (RNE)
+        <br />
+        SIREN 105 441 208
+        <br />
+        SIRET 105 441 208 00029
+      </p>
+      <p>Régime de TVA&nbsp;: franchise en base.</p>
+      <p>Directeur de la publication&nbsp;: {siteConfig.name}.</p>
+    </div>
+  </section>
+  <section>
+    <h2>Contact</h2>
+    <p>
+      <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
+      <br />
+      <a href="tel:+33781415939">+33 7 81 41 59 39</a>
+    </p>
+  </section>
+  <section>
+    <h2>Hébergement</h2>
+    <p>
+      <strong>Cloudflare, Inc.</strong> (Cloudflare Workers)
+      <br />
+      101 Townsend Street
+      <br />
+      San Francisco, CA 94107, États-Unis
+      <br />
+      <a href="tel:+18889935273">+1 888 993 5273</a>
+    </p>
+  </section>
+  <section>
+    <h2>Données personnelles</h2>
+    <p>
+      La <a href={siteConfig.privacy}>politique de confidentialité</a> explique
+      quelles données sont traitées et comment exercer vos droits.
+    </p>
+  </section>
+</LegalLayout>

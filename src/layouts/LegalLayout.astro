@@ -1,0 +1,70 @@
+---
+import Layout from "./Layout.astro";
+import { siteConfig } from "../config/site";
+
+interface Props {
+  title: string;
+  accent: string;
+  description: string;
+}
+const { title, accent, description } = Astro.props;
+---
+
+<Layout
+  title={`${title} ${accent} — ${siteConfig.name}`}
+  description={description}
+  noindex
+>
+  <article class="page-wrap">
+    <h1>
+      {title} <em>{accent}</em>
+    </h1>
+    <slot />
+  </article>
+</Layout>
+
+<style>
+  article {
+    max-width: 70rem;
+    padding-block: clamp(3rem, 7vw, 7rem);
+  }
+  h1 {
+    font-weight: 500;
+    font-size: clamp(2.5rem, 8vw, 7rem);
+    letter-spacing: -0.055em;
+    line-height: 1.06;
+    margin-bottom: 0.65em;
+  }
+  em {
+    font-family: var(--site-serif);
+    font-weight: 400;
+    letter-spacing: -0.03em;
+  }
+  article :global(section) {
+    border-top: 1px solid var(--site-line);
+    padding-block: clamp(1.5rem, 4vw, 3rem);
+    display: grid;
+    grid-template-columns: 1fr 1.65fr;
+    gap: 1rem 2rem;
+    font-size: 1.1rem;
+    line-height: 1.65;
+  }
+  article :global(h2) {
+    font-size: clamp(1.5rem, 2.7vw, 2.3rem);
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+    font-weight: 500;
+  }
+  article :global(p + p) {
+    margin-top: 1em;
+  }
+  article :global(a) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  @media (max-width: 48rem) {
+    article :global(section) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

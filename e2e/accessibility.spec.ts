@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { studyPaths } from "./study-paths";
+import { siteConfig } from "../src/config/site";
 import axe from "axe-core";
 
 declare global {
@@ -23,7 +24,13 @@ async function accessibilityIssues(page: Page) {
   });
 }
 
-for (const path of ["/", ...studyPaths, "/introuvable/"]) {
+for (const path of [
+  "/",
+  ...studyPaths,
+  siteConfig.legal,
+  siteConfig.privacy,
+  "/introuvable/",
+]) {
   test(`checks accessibility on ${path}`, async ({ page }) => {
     await page.goto(path);
     await page.addScriptTag({ content: axe.source });

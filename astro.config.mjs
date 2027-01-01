@@ -1,4 +1,5 @@
 // @ts-check
+import { URL } from "node:url";
 import { defineConfig } from "astro/config";
 
 import react from "@astrojs/react";
@@ -8,7 +9,15 @@ import tailwindcss from "@tailwindcss/vite";
 // https://astro.build/config
 export default defineConfig({
   site: "https://clementpatigny.com",
-  integrations: [react(), sitemap()],
+  integrations: [
+    react(),
+    sitemap({
+      filter: (url) =>
+        !["/mentions-legales/", "/confidentialite/"].includes(
+          new URL(url).pathname,
+        ),
+    }),
+  ],
 
   vite: {
     plugins: [tailwindcss()],
