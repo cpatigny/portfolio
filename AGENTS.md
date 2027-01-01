@@ -27,13 +27,22 @@ This is the public source of Clément Patigny's static Astro portfolio. Use `PRO
 - Validate untrusted form inputs, URL parameters, JSON, browser storage, and third-party responses before use. Client validation may improve feedback but does not replace validation at the server or service boundary.
 - Keep static pages free of unnecessary server runtime. If adding an Astro action, API route, or on-demand endpoint, review authentication, authorization, ownership, CSRF, rate limiting, secret handling, error disclosure, and cross-user access as applicable. Do not use GET for state-changing operations. Use a focused Codex Security diff scan for sensitive changes when available; otherwise report a manual review.
 - Handle expected failures with safe, useful responses. Keep secrets and personal data out of logs. Avoid exposing internal details to visitors.
-- Deliberately choose the caching behavior of any future personalized data. Ensure public static output cannot include private or client-specific secrets.
+- Reserve long-lived immutable caching for fingerprinted assets under `/_astro/`. Keep HTML revalidatable and stable filenames outside that directory.
+- When changing `public/_headers`, verify the actual headers on a Workers preview, including an HTML page and a hashed asset. Check scripts and animations before tightening CSP. Investigate blocked resources before relaxing protections.
+
+## Dependencies and tooling
+
+- Check native APIs and installed packages before adding a dependency. Remove unused imports, styles and packages when retiring a feature, after checking other consumers.
+- Scope npm overrides to the affected dependency chain. Document the reason, removal condition and verification steps in the README. Check the resolved versions with `npm ls` before removing an override.
+- For dependency upgrades affecting the build or Worker, verify the lockfile, audit result, production build and `npm run deploy:check`.
+- Exclude generated tool output from Git, linting and formatting without excluding source files.
 
 ## Code and content design
 
 - Keep functions and modules focused. Prefer clear guard clauses and small helpers over deep nesting or mixed validation, persistence, and presentation.
 - Reuse existing abstractions before adding new ones. Extract shared logic, types, and UI only when there are real repeated consumers.
-- Name non-obvious constants and centralize values reused across modules, such as routes, statuses, limits, and provider URLs. Avoid scattering hardcoded paths and domains.
+- Use `src/config/projects.ts` for the project catalogue, routes and study order, and `src/config/site.ts` for shared site details. Keep individual demo behavior in its project modules.
+- Centralize shared constants and name non-obvious thresholds. Keep source data and calculations separate from display formatting and DOM updates.
 - Keep pure logic separate from Astro or service wiring. Avoid unsafe type assertions and `eslint-disable` as shortcuts.
 - Review changed code for unnecessary complexity, duplication, stale comments, and avoidable performance costs.
 - Keep text files in UTF-8 and preserve readable accents. Keep visitor-facing copy in French. Describe verified product behavior and distinguish portfolio simulations from the external demos.
@@ -43,14 +52,23 @@ This is the public source of Clément Patigny's static Astro portfolio. Use `PRO
 - Build toward WCAG 2.2 AA: semantic HTML, keyboard access, visible focus, accessible names, sufficient contrast, and associated labels, help text, and errors. Do not rely on color or hover alone.
 - Prefer Astro components and static HTML for static content. Add client-side React hydration only where interaction requires it. Reuse existing components such as `LinkIcon` for action arrows to avoid platform-specific emoji rendering.
 - Use shared theme tokens for recurring colors and surfaces. Check responsive layouts and supported themes. Prefer content-driven sizing and font-relative units over fixed heights for controls and text.
-- If a page uses a skeleton for meaningful asynchronous loading, update it when the page structure changes. Announce loading accessibly and respect reduced-motion preferences. Show pending feedback only for actions that actually wait for a result.
+- Check dense layouts at 320 CSS pixels and with text enlarged to 200%. Check for clipped amounts, overlapping rows and document overflow, including overflow caused by visually hidden alternatives.
+- For interactive charts, provide equivalent data without hover. Keep the visible reading and accessible values synchronized after filtering, dismissal and reset.
+- Map pointer input to the plotted area. Check both endpoints. When an interactive preview is also a link, preserve Enter and first-tap navigation.
+
 - Use Astro image tooling where it improves image delivery. Supply useful alt text or mark decorative images appropriately. Avoid unnecessary client JavaScript and third-party scripts.
-- For route or sharing changes, check the canonical URL, indexability, sitemap and unique Open Graph and X previews in the initial HTML. Keep the 404 page out of the index.
+- For route or sharing changes, check the canonical URL, indexability, sitemap and unique Open Graph and X previews in the initial HTML. Keep the 404 page out of the index. Check that key artwork survives square and portrait crops when changing share images.
 
-## Portfolio-specific guidance
+## Motion and progressive enhancement
 
-- Bind cross-component animations to explicit, named targets. If a target is missing or playback is interrupted, leave the final content visible and usable.
-- Verify motion changes in a browser at the start, during the handoff, and at rest. For project entrances, check both direct access and navigation from the landing page. Verify the final state with reduced motion enabled.
+- Use named targets for cross-component animation and register scenes with the existing motion modules. Avoid relying on sibling order or presentation classes shared by unrelated elements.
+- Keep content usable before initialization. Never rewind visible artwork when a delayed module arrives. Test delayed and failed imports when changing motion startup.
+- Let focus and pointer input interrupt decorative motion without consuming the interaction. Release listeners, temporary styles and animation handles on completion or interruption.
+- Inspect the start, handoff and resting state in a browser. Check visible SVG endpoints and ancestor clipping after cleanup, even when the path geometry is correct.
+- For entrance changes, test direct access, internal navigation and reduced motion. For the home introduction, include a fresh tab, a repeat visit and mobile viewport initialization.
+
+## Interactive demos
+
 - Expose demo controls only when they work. Keep a readable example when scripts are unavailable. For touch interactions, test consecutive actions in a touch-enabled browser.
 - Derive figures, dates, chart labels, and explanatory copy from the same named demo data. When several views present the same figures, test the relationships that must hold, such as a portfolio total equaling the sum of its accounts.
 
@@ -59,4 +77,6 @@ This is the public source of Clément Patigny's static Astro portfolio. Use `PRO
 - Add or update meaningful tests at the lowest useful level. Use unit tests for isolated logic, component tests where rendering behavior matters, and Playwright for critical visitor journeys. Avoid duplicating implementation details in tests.
 - For a bug or vulnerability fix, add a focused regression test when feasible. Check that it fails before the fix and passes afterward when practical; explain when a useful test is not possible.
 - Keep tests deterministic and avoid metered third-party services. Do not leave skipped or stale tests in the suite. In Playwright, wait for observable page state or assertions rather than `networkidle`.
+- Share critical journey assertions across the supported Playwright projects. Adapt input helpers to each device. Include recovery paths when changing stateful controls.
+- Run interactive tests against local builds or isolated previews. Reserve `npm run test:production` for read-only availability checks. Keep external demos independent of merge checks.
 - Run the relevant test slice and static checks before finishing. Use `npm run typecheck` for Astro or TypeScript changes, `npm run lint` for application code, formatting checks for edited files, and browser tests for affected visitor flows.
