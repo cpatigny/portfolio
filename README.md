@@ -89,10 +89,16 @@ Après publication, lancer `npm run test:production`. En cas de régression, sus
 
 ## Configuration initiale et suivi
 
+Le pied de page donne accès aux [mentions légales](https://clementpatigny.com/mentions-legales/) et à la [politique de confidentialité](https://clementpatigny.com/confidentialite/). Ces pages publiques sont en `noindex` et exclues du sitemap. Vérifier leurs informations lors de tout changement de statut, de prestataire, de traitement de données ou de configuration des statistiques.
+
 Le domaine public est `clementpatigny.com`. Lors d’une reprise ou d’un changement de domaine, vérifier le rattachement au Worker, les URL canoniques, la page 404 et les aperçus sociaux. Soumettre le [sitemap](https://clementpatigny.com/sitemap-index.xml) dans Google Search Console. Vérifier périodiquement les textes, les liens des démos et les mentions légales nécessaires à l’activité.
 
 Les skills et les hooks des assistants de développement restent locaux et facultatifs. Le dépôt conserve les consignes dans `AGENTS.md` et les choix de conception dans `PRODUCT.md` et `DESIGN.md`. Aucune skill n’est nécessaire pour construire ou servir le site.
 
-## Ressources graphiques
+## Droits et ressources graphiques
+
+© Clément Patigny. Le code original, les textes et les créations graphiques du portfolio ne sont pas publiés sous licence libre. Les droits prévus par la loi et les [conditions de GitHub](https://docs.github.com/fr/site-policy/github-terms/github-terms-of-service) restent applicables, notamment la consultation et la création de forks sur GitHub. Pour toute autre réutilisation de ces éléments, [demander une autorisation](https://clementpatigny.com/#contact).
+
+Les éléments tiers conservent leurs licences respectives.
 
 Le site sert localement les polices [Hanken Grotesk](public/licenses/hanken-grotesk.txt), [Instrument Serif](public/licenses/instrument-serif.txt) et [Geist](public/licenses/geist.txt). Les [mentions Lucide et Feather](public/licenses/lucide.txt) couvrent les icônes. Les fichiers de `public/licenses/` sont aussi publiés sous `/licenses/`. Vérifier ces notices lors des mises à jour des ressources.

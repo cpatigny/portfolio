@@ -408,7 +408,25 @@ summary:focus-visible {
 
 .footer-note {
   grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  font-size: 0.95rem;
+}
+
+.footer-note span {
+  margin-right: auto;
   opacity: 0.8;
+}
+
+.footer-note a {
+  padding-block: 0.5rem;
+  text-underline-offset: 0.25em;
+}
+
+.footer-note a:is(:hover, :focus-visible) {
+  text-decoration: underline;
 }
 
 @media (max-width: 900px) {
@@ -586,6 +604,10 @@ summary:focus-visible {
 
   .footer-note {
     grid-column: auto;
+  }
+
+  .footer-note span {
+    flex-basis: 100%;
   }
 }
 

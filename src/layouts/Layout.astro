@@ -53,7 +53,7 @@ const headerLinks = [
   },
   ...sectionLinks,
 ];
-const footerLinks = currentStudy ? headerLinks : sectionLinks;
+const footerLinks = surface === "home" ? sectionLinks : headerLinks;
 const mobileLinks = [
   ...headerLinks,
   { href: contactHref, label: "Me contacter", current: undefined },
@@ -231,7 +231,13 @@ const mobileLinks = [
           ))}
           <a href={contactHref}>Contact</a>
         </nav>
-        <p class="footer-note">© {new Date().getFullYear()} Clément Patigny</p>
+        <div class="footer-note">
+          <span>
+            © {new Date().getFullYear()} {siteConfig.name}
+          </span>
+          <a href={siteConfig.legal}>Mentions légales</a>
+          <a href={siteConfig.privacy}>Confidentialité</a>
+        </div>
       </div>
     </footer>
   </body>
