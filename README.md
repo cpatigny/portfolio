@@ -67,6 +67,8 @@ SVGO 4.1.0 utilise ici les versions corrigées de `css-select` et `css-what` via
 
 `wrangler.jsonc` configure le Worker `portfolio` pour servir la sortie statique `dist/` et afficher la page `404.html` sur les URL inconnues.
 
+Les branches de prévisualisation utilisent `npx wrangler preview`. Le bloc `previews` vide est requis par Wrangler. Les fichiers statiques et la date de compatibilité restent définis à la racine de la configuration.
+
 En local, `npm run deploy` lance un nouveau build puis publie. Pour vérifier le paquet sans publier, utiliser `npm run build` puis `npm run deploy:check`. Réserver `npm run deploy:built` à un répertoire `dist/` déjà construit et vérifié.
 
 Le contrôle obligatoire `checks` reste actif à chaque exécution. Si seuls `AGENTS.md`, `README.md`, `DESIGN.md` ou `PRODUCT.md` à la racine changent, la CI installe les dépendances et vérifie le formatage. Tout autre changement, y compris un fichier Markdown ailleurs ou une modification du workflow, déclenche la suite complète. En cas de comparaison Git impossible ou vide, la suite complète reste active.
