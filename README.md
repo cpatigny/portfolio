@@ -1,5 +1,7 @@
 # Portfolio de Clément Patigny
 
+[![CI sur main](https://github.com/cpatigny/portfolio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cpatigny/portfolio/actions/workflows/ci.yml?query=branch%3Amain)
+
 [Voir le portfolio](https://clementpatigny.com/) · [Wordcycle](https://clementpatigny.com/projets/wordcycle/) · [Patriviz](https://clementpatigny.com/projets/patriviz/)
 
 Ce site statique présente mon activité de développeur indépendant. Deux études de cas permettent d’essayer des interactions issues de mes applications directement dans le navigateur. Les exemples utilisent des données fictives locales. Les dépôts des applications restent privés.
