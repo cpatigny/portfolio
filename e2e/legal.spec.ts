@@ -23,11 +23,6 @@ test("legal information is reachable from the footer without scripts", async ({
       /noindex/,
     );
     expect(sitemap).not.toContain(path);
-    if (path === siteConfig.legal) {
-      await expect(
-        page.getByRole("link", { name: /Déclarer un litige/ }),
-      ).toHaveAttribute("href", "https://www.cm2c.net/declarer-un-litige.php");
-    }
     await expect(
       page.locator(`main a[href="mailto:${siteConfig.email}"]`).first(),
     ).toBeVisible();
@@ -36,4 +31,16 @@ test("legal information is reachable from the footer without scripts", async ({
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(320);
   }
+});
+
+test("consumers can reach the CM2C complaint form without scripts", async ({
+  page,
+}) => {
+  await page.goto(siteConfig.legal);
+  const link = page.getByRole("link", { name: /Déclarer un litige/ });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute(
+    "href",
+    "https://www.cm2c.net/declarer-un-litige.php",
+  );
 });
