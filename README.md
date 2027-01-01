@@ -1,20 +1,32 @@
+[![Clément Patigny, développeur web indépendant — découvrir le portfolio](.github/media/portfolio.png)](https://clementpatigny.com/)
+
 # Portfolio de Clément Patigny
+
+Je conçois et développe des sites vitrines, des interfaces et des applications web sur mesure. Je travaille à distance, de la première discussion sur votre activité jusqu’à la mise en ligne.
+
+**[Voir le portfolio](https://clementpatigny.com/)** · [Ma méthode](https://clementpatigny.com/#methode) · [Me contacter](https://clementpatigny.com/#contact)
+
+## Deux projets à essayer
+
+| [![Carte de révision Wordcycle](src/assets/social/wordcycle-center.jpg)](https://clementpatigny.com/projets/wordcycle/)                                                 | [![Vue d’ensemble du patrimoine dans Patriviz](src/assets/social/patriviz-center.jpg)](https://clementpatigny.com/projets/patriviz/)      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Wordcycle · Apprendre du vocabulaire**                                                                                                                                | **Patriviz · Suivre son patrimoine**                                                                                                      |
+| Reconnaître une expression et la retrouver en parlant demandent deux efforts différents. Retournez une carte, comparez les deux rappels, puis reconstruisez une phrase. | Comment expliquer une variation de patrimoine ? Comparez les comptes à une date précise et distinguez les apports de l’effet des marchés. |
+| [Étude de cas](https://clementpatigny.com/projets/wordcycle/) · [Démonstration](https://wordcycle.vercel.app/demo)                                                      | [Étude de cas](https://clementpatigny.com/projets/patriviz/) · [Démonstration](https://patriviz.com/demo)                                 |
+
+Les études de cas proposent des interactions directement dans la page, avec des données fictives locales. Les captures proviennent des démonstrations publiques. Ce dépôt contient le portfolio. Le code des deux applications reste privé.
+
+## Dans les coulisses
+
+- **Mouvement.** Les deux panneaux de l’introduction deviennent les aperçus des projets. À chaque changement de page, la transition annonce la destination, y compris « Mentions légales » et « Confidentialité ».
+- **Interaction.** L’exercice de Wordcycle accepte le glisser-déposer ou la sélection mot par mot. Le graphique de Patriviz se parcourt à la souris, au toucher et au clavier.
+- **Accessibilité.** Le site respecte la préférence de mouvement réduit. Sans JavaScript, les études de cas conservent des exemples lisibles.
+
+## Architecture
 
 [![CI sur main](https://github.com/cpatigny/portfolio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cpatigny/portfolio/actions/workflows/ci.yml?query=branch%3Amain)
 
-[Voir le portfolio](https://clementpatigny.com/) · [Wordcycle](https://clementpatigny.com/projets/wordcycle/) · [Patriviz](https://clementpatigny.com/projets/patriviz/)
-
-Ce site statique présente mon activité de développeur indépendant. Deux études de cas permettent d’essayer des interactions issues de mes applications directement dans le navigateur. Les exemples utilisent des données fictives locales. Les dépôts des applications restent privés.
-
-## Explorer le site
-
-- **Accueil** — Deux aperçus interactifs font passer une expression du vocabulaire à la phrase et regroupent les positions d’un PEA. Les services, la méthode de travail et le contact complètent le parcours.
-- **Wordcycle** — Retourner une carte, comparer les rappels dans les deux sens et reconstruire une phrase par sélection ou glisser-déposer. [Démo complète](https://wordcycle.vercel.app/demo)
-- **Patriviz** — Comparer des comptes dans le temps, examiner une position et décomposer les variations du patrimoine. [Démo complète](https://patriviz.com/demo)
-
-Les captures proviennent des démonstrations publiques. Sans JavaScript, les études conservent des exemples lisibles. Le site respecte la préférence de mouvement réduit.
-
-## Architecture
+**Astro · TypeScript · Tailwind CSS · Motion · Cloudflare Workers**
 
 Astro produit les pages statiques. React rend les icônes Lucide au build. Les interactions s’exécutent dans le navigateur, sans compte, formulaire ni base de données.
 
@@ -63,6 +75,10 @@ Miniflare utilise la version corrigée de `ws` (8.23.4) via une substitution cib
 
 SVGO 4.1.0 utilise ici les versions corrigées de `css-select` et `css-what` via deux substitutions npm limitées à SVGO. À sa prochaine mise à jour, vérifier si ses dépendances officielles permettent de retirer ces substitutions.
 
+### Proposer une modification
+
+Créer une branche depuis `main`, lancer les vérifications adaptées puis ouvrir une pull request. Attendre la réussite du contrôle obligatoire `checks` avant la fusion. Les [consignes du dépôt](AGENTS.md) détaillent les vérifications attendues.
+
 ## Déploiement sur Cloudflare Workers
 
 `wrangler.jsonc` configure le Worker `portfolio` pour servir la sortie statique `dist/` et afficher la page `404.html` sur les URL inconnues.
@@ -94,6 +110,8 @@ Le pied de page donne accès aux [mentions légales](https://clementpatigny.com/
 Le domaine public est `clementpatigny.com`. Lors d’une reprise ou d’un changement de domaine, vérifier le rattachement au Worker, les URL canoniques, la page 404 et les aperçus sociaux. Soumettre le [sitemap](https://clementpatigny.com/sitemap-index.xml) dans Google Search Console. Vérifier périodiquement les textes, les liens des démos et les mentions légales nécessaires à l’activité.
 
 Les skills et les hooks des assistants de développement restent locaux et facultatifs. Le dépôt conserve les consignes dans `AGENTS.md` et les choix de conception dans `PRODUCT.md` et `DESIGN.md`. Aucune skill n’est nécessaire pour construire ou servir le site.
+
+La bannière du README et [l’image de partage GitHub](.github/media/social-preview.png) sont distinctes des aperçus du site. Après une modification de cette image, la téléverser dans **Settings → General → Social preview** du dépôt.
 
 ## Droits et ressources graphiques
 

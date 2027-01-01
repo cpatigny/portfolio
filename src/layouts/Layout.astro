@@ -33,9 +33,13 @@ const socialImage =
   image && Astro.site ? new URL(image.src, Astro.site).href : undefined;
 const contactHref = "/#contact";
 const surface = Astro.url.pathname.split("/").filter(Boolean).at(-1) ?? "home";
-const currentStudy = studies.find(
-  (study) => study.href === Astro.url.pathname.replace(/\/?$/, "/"),
-);
+const path = Astro.url.pathname.replace(/\/?$/, "/");
+const currentStudy = studies.find((study) => study.href === path);
+const legalLinks = [
+  { href: siteConfig.legal, label: "Mentions légales" },
+  { href: siteConfig.privacy, label: "Confidentialité" },
+];
+const legalPage = legalLinks.find((link) => link.href === path);
 const sectionLinks = [
   {
     href: "/#projets",
@@ -173,8 +177,12 @@ const mobileLinks = [
     <slot name="head" />
   </head>
   <body>
-    <div class="curtain-name" aria-hidden="true">
-      {currentStudy?.name ?? siteConfig.name}
+    <div
+      class="curtain-name"
+      data-legal={legalPage ? "" : undefined}
+      aria-hidden="true"
+    >
+      {currentStudy?.name ?? legalPage?.label ?? siteConfig.name}
     </div>
     <a class="skip-link" href="#main">
       Aller au contenu
@@ -235,8 +243,9 @@ const mobileLinks = [
           <span>
             © {new Date().getFullYear()} {siteConfig.name}
           </span>
-          <a href={siteConfig.legal}>Mentions légales</a>
-          <a href={siteConfig.privacy}>Confidentialité</a>
+          {legalLinks.map(({ href, label }) => (
+            <a href={href}>{label}</a>
+          ))}
         </div>
       </div>
     </footer>
