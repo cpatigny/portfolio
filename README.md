@@ -67,7 +67,9 @@ SVGO 4.1.0 utilise ici les versions corrigées de `css-select` et `css-what` via
 
 En local, `npm run deploy` lance un nouveau build puis publie. Pour vérifier le paquet sans publier, utiliser `npm run build` puis `npm run deploy:check`. Réserver `npm run deploy:built` à un répertoire `dist/` déjà construit et vérifié.
 
-La CI se termine par une simulation Wrangler sans publier et ne nécessite aucun secret Cloudflare.
+Le contrôle obligatoire `checks` reste actif à chaque exécution. Si seuls `AGENTS.md`, `README.md`, `DESIGN.md` ou `PRODUCT.md` à la racine changent, la CI installe les dépendances et vérifie le formatage. Tout autre changement, y compris un fichier Markdown ailleurs ou une modification du workflow, déclenche la suite complète. En cas de comparaison Git impossible ou vide, la suite complète reste active.
+
+La CI complète se termine par une simulation Wrangler sans publier et ne nécessite aucun secret Cloudflare. Ce filtrage ne modifie pas les déclencheurs de Workers Builds.
 
 Configurer **Workers Builds** sur `main` avec `npm run build` puis `npm run deploy:built`. Cloudflare démarre indépendamment de la CI du push. Pour vérifier les changements avant publication, protéger `main`, exiger une pull request et le contrôle `checks`, et interdire le contournement de la règle. Relancer un build en janvier pour actualiser l’année du pied de page si aucune modification n’est prévue. Voir le [guide Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/).
 
