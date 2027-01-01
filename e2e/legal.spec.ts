@@ -23,6 +23,11 @@ test("legal information is reachable from the footer without scripts", async ({
       /noindex/,
     );
     expect(sitemap).not.toContain(path);
+    if (path === siteConfig.legal) {
+      await expect(
+        page.getByRole("link", { name: /Déclarer un litige/ }),
+      ).toHaveAttribute("href", "https://www.cm2c.net/declarer-un-litige.php");
+    }
     await expect(
       page.locator(`main a[href="mailto:${siteConfig.email}"]`).first(),
     ).toBeVisible();
