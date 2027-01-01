@@ -111,8 +111,6 @@ Le domaine public est `clementpatigny.com`. Lors d’une reprise ou d’un chang
 
 Les skills et les hooks des assistants de développement restent locaux et facultatifs. Le dépôt conserve les consignes dans `AGENTS.md` et les choix de conception dans `PRODUCT.md` et `DESIGN.md`. Aucune skill n’est nécessaire pour construire ou servir le site.
 
-La bannière du README et [l’image de partage GitHub](.github/media/social-preview.png) sont distinctes des aperçus du site. Après une modification de cette image, la téléverser dans **Settings → General → Social preview** du dépôt.
-
 ## Droits et ressources graphiques
 
 © Clément Patigny. Le code original, les textes et les créations graphiques du portfolio ne sont pas publiés sous licence libre. Les droits prévus par la loi et les [conditions de GitHub](https://docs.github.com/fr/site-policy/github-terms/github-terms-of-service) restent applicables, notamment la consultation et la création de forks sur GitHub. Pour toute autre réutilisation de ces éléments, [demander une autorisation](https://clementpatigny.com/#contact).
