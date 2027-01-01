@@ -18,6 +18,7 @@ test("legal information is reachable from the footer without scripts", async ({
       .getByRole("link", { name: label })
       .click();
     await expect(page).toHaveURL(path);
+    await expect(page.locator(".curtain-name")).toHaveText(label);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       "content",
       /noindex/,
