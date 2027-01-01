@@ -1,5 +1,7 @@
 # Portfolio de Clément Patigny
 
+[![CI sur main](https://github.com/cpatigny/portfolio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cpatigny/portfolio/actions/workflows/ci.yml?query=branch%3Amain)
+
 [Voir le portfolio](https://clementpatigny.com/) · [Wordcycle](https://clementpatigny.com/projets/wordcycle/) · [Patriviz](https://clementpatigny.com/projets/patriviz/)
 
 Ce site statique présente mon activité de développeur indépendant. Deux études de cas permettent d’essayer des interactions issues de mes applications directement dans le navigateur. Les exemples utilisent des données fictives locales. Les dépôts des applications restent privés.
@@ -64,6 +66,8 @@ SVGO 4.1.0 utilise ici les versions corrigées de `css-select` et `css-what` via
 ## Déploiement sur Cloudflare Workers
 
 `wrangler.jsonc` configure le Worker `portfolio` pour servir la sortie statique `dist/` et afficher la page `404.html` sur les URL inconnues.
+
+Les branches de prévisualisation utilisent `npx wrangler preview`. Le bloc `previews` vide est requis par Wrangler. Les fichiers statiques et la date de compatibilité restent définis à la racine de la configuration.
 
 En local, `npm run deploy` lance un nouveau build puis publie. Pour vérifier le paquet sans publier, utiliser `npm run build` puis `npm run deploy:check`. Réserver `npm run deploy:built` à un répertoire `dist/` déjà construit et vérifié.
 
