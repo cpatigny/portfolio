@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import worker, { type Env } from "../../worker/index";
 import { declaration, parisTime } from "./withdrawal";
@@ -53,7 +53,10 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2027-01-02T22:58:00Z"));
   db = new DatabaseSync(":memory:");
-  db.exec(readFileSync("migrations/0001_withdrawals.sql", "utf8"));
+  for (const file of readdirSync("migrations")
+    .filter((f) => f.endsWith(".sql"))
+    .sort())
+    db.exec(readFileSync("migrations/" + file, "utf8"));
   messages.length = 0;
   mailStatus = 200;
   valid = true;
@@ -133,29 +136,12 @@ it("rejects malformed, cross-origin, unverified and throttled requests before st
   expect(db.prepare("SELECT * FROM withdrawals").all()).toHaveLength(0);
   expect(messages).toHaveLength(0);
 });
-it("groups alerts without customer details and stops retries before keys expire", async () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  const alerts: string[] = [];
-  env.ALERT_WEBHOOK = "https://alerts.invalid/";
-  const transport = fetch;
-  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
-    if (url !== env.ALERT_WEBHOOK) return transport(url, init);
-    alerts.push(String(init.body));
-    return new Response(null, { status: 204 });
-  });
+it("stops uncertain retries before keys expire", async () => {
   mailStatus = 503;
   await submit();
   vi.advanceTimersByTime(15 * 60000);
   await worker.scheduled({}, env);
   await worker.scheduled({}, env);
-  expect(alerts).toHaveLength(1);
-  for (const field of [
-    input.firstName,
-    input.lastName,
-    input.email,
-    input.contract,
-  ])
-    expect(alerts[0]).not.toContain(field);
   expect(messages).toHaveLength(4);
   vi.advanceTimersByTime(23 * 3600000);
   await worker.scheduled({}, env);

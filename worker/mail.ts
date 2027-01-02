@@ -22,7 +22,6 @@ interface Statement {
 export interface MailEnv {
   DB: { prepare(sql: string): Statement };
   RESEND_API_KEY: string;
-  ALERT_WEBHOOK?: string;
 }
 export function message(job: Job) {
   const customer = job.recipient === "customer";
@@ -114,32 +113,5 @@ async function send(env: MailEnv, job: Job, now: number) {
     "UPDATE deliveries SET state=?,provider_id=?,due=? WHERE withdrawal_id=? AND recipient=? AND attempts=? AND state='queued'",
   )
     .bind(state, providerId, now + delay * minute, ...key, job.attempts + 1)
-    .run();
-}
-export async function alertIfNeeded(env: MailEnv) {
-  const now = Date.now();
-  const pending = await env.DB.prepare(
-    "SELECT 1 FROM deliveries d JOIN withdrawals w ON d.withdrawal_id=w.id WHERE d.state='manual' OR (d.state='queued' AND w.received<=?) LIMIT 1",
-  )
-    .bind(now - 15 * minute)
-    .first();
-  if (!pending) return;
-  const previous = await env.DB.prepare(
-    "SELECT last_sent FROM alert_status WHERE id=1",
-  ).first<{ last_sent: number }>();
-  if (previous && previous.last_sent > now - 60 * minute) return;
-  console.error("Withdrawal delivery requires manual attention");
-  if (!env.ALERT_WEBHOOK) return;
-  const result = await fetch(env.ALERT_WEBHOOK, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      content: "Portfolio — Vérifier les envois de rétractation dans D1.",
-    }),
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!result.ok) throw new Error("Alert unavailable");
-  await env.DB.prepare("INSERT OR REPLACE INTO alert_status VALUES(1,?)")
-    .bind(now)
     .run();
 }

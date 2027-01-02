@@ -1,5 +1,5 @@
 import { declaration, endpoint, parseDetails } from "../src/lib/withdrawal";
-import { deliver, alertIfNeeded, type MailEnv, type RecordRow } from "./mail";
+import { deliver, type MailEnv, type RecordRow } from "./mail";
 
 export interface Env extends MailEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -155,10 +155,7 @@ export default {
     }
   },
   async scheduled(_event: unknown, env: Env) {
-    try {
-      await deliver(env);
-    } finally {
-      await alertIfNeeded(env);
-    }
+    if (!env.DB || !env.RESEND_API_KEY) return;
+    await deliver(env);
   },
 };
