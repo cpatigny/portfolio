@@ -36,10 +36,10 @@ export function validField(key: keyof Details, value: string) {
 }
 export function parseDetails(value: unknown): Details | null {
   if (!value || typeof value !== "object") return null;
-  function field(key: keyof Details) {
+  const field = (key: keyof Details) => {
     const v = Reflect.get(value, key);
     return typeof v === "string" && validField(key, v) ? v.trim() : "";
-  }
+  };
   const firstName = field("firstName"),
     lastName = field("lastName"),
     contract = field("contract"),
