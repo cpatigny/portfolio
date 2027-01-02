@@ -1,4 +1,9 @@
-import { endpoint, parseDetails, parisTime } from "../lib/withdrawal";
+import {
+  endpoint,
+  parseDetails,
+  parisTime,
+  type Details,
+} from "../lib/withdrawal";
 interface Turnstile {
   render(node: HTMLElement, options: Record<string, unknown>): string;
   remove(id: string): void;
@@ -43,37 +48,32 @@ export function initWithdrawal() {
   const edit = root.querySelector<HTMLButtonElement>("#edit")!;
   const send = root.querySelector<HTMLButtonElement>("#confirm")!;
   const receipt = root.querySelector<HTMLElement>("#receipt")!;
+  const retry = root.querySelector<HTMLElement>("#retry")!;
   let token = "",
     generation = 0,
     widgetId: string | undefined;
-  let submission:
-    | {
-        key: string;
-        firstName: string;
-        lastName: string;
-        contract: string;
-        email: string;
-      }
-    | undefined;
+  let submission: (Details & { key: string }) | undefined;
   function clear() {
     generation++;
     send.disabled = true;
     token = "";
+    retry.hidden = true;
     if (widgetId !== undefined) window.turnstile?.remove(widgetId);
     widgetId = undefined;
   }
   async function challenge() {
     clear();
     const version = generation;
+    function fail() {
+      if (version !== generation) return;
+      send.disabled = true;
+      token = "";
+      retry.hidden = false;
+      status.textContent = unavailable;
+    }
     try {
       const { api, sitekey } = await widget();
       if (version !== generation) return;
-      function fail() {
-        if (version !== generation) return;
-        send.disabled = true;
-        token = "";
-        status.textContent = unavailable;
-      }
       widgetId = api.render(root.querySelector<HTMLElement>("#challenge")!, {
         sitekey,
         action: "withdrawal",
@@ -83,6 +83,7 @@ export function initWithdrawal() {
         callback: (value: string) => {
           if (version === generation) {
             token = value;
+            retry.hidden = true;
             send.disabled = false;
             if (status.textContent === unavailable) status.textContent = "";
           }
@@ -92,9 +93,13 @@ export function initWithdrawal() {
         "timeout-callback": fail,
       });
     } catch {
-      if (version === generation) status.textContent = unavailable;
+      fail();
     }
   }
+  retry.querySelector("button")!.onclick = () => {
+    status.textContent = "";
+    void challenge();
+  };
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const details = parseDetails(Object.fromEntries(new FormData(form)));
@@ -103,11 +108,10 @@ export function initWithdrawal() {
         "Vérifiez les quatre champs. Utilisez du texte sur une seule ligne et une adresse e-mail valide.";
       return;
     }
+    const previous = submission;
     if (
-      !submission ||
-      Object.entries(details).some(
-        ([k, v]) => Reflect.get(submission!, k) !== v,
-      )
+      !previous ||
+      Object.entries(details).some(([k, v]) => Reflect.get(previous, k) !== v)
     )
       submission = { ...details, key: crypto.randomUUID() };
     root.querySelector("[data-name]")!.textContent =

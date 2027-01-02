@@ -27,6 +27,11 @@ test("review, correction, recoverable failure and delayed receipt", async ({
           },
     );
   });
+  await page.route(
+    "**/api/retractation",
+    (route) => route.fulfill({ status: 503 }),
+    { times: 1 },
+  );
   await page.goto("/retractation");
   await expect(page.locator("meta[name=robots]")).toHaveAttribute(
     "content",
@@ -40,6 +45,13 @@ test("review, correction, recoverable failure and delayed receipt", async ({
     .fill("client@example.com");
   const review = page.getByRole("button", { name: "Vérifier ma déclaration" });
   await review.click();
+  await expect(page.getByRole("status")).toContainText(
+    "Vérification indisponible",
+  );
+  await page.getByText("Relancer la vérification").click();
+  await expect(
+    page.getByRole("button", { name: "Confirmer la rétractation" }),
+  ).toBeEnabled();
   await page.getByText("Modifier mes informations").click();
   await page.getByLabel("Devis ou contrat").fill("DEV-2");
   await review.click();
