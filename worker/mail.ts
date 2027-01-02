@@ -1,5 +1,4 @@
-import { siteConfig } from "../src/config/site";
-import { parisTime } from "../src/lib/withdrawal";
+import { message } from "./message";
 export interface RecordRow {
   id: string;
   received: number;
@@ -23,44 +22,6 @@ interface Statement {
 export interface MailEnv {
   DB: { prepare(sql: string): Statement };
   RESEND_API_KEY: string;
-}
-export function message(job: Job) {
-  const customer = job.recipient === "customer";
-  const text = [
-    customer
-      ? "Votre déclaration de rétractation a été reçue."
-      : "Nouvelle déclaration de rétractation à rapprocher du contrat signé.",
-    "Référence : " + job.id,
-    "Déclaration envoyée le " + parisTime(job.received),
-    "",
-    ...(customer
-      ? [
-          job.declaration,
-          "Prénom : " + job.first_name,
-          "Nom : " + job.last_name,
-          "Contrat : " + job.contract,
-          "Adresse de réception : " + job.email,
-          "",
-          "Cet accusé atteste la réception de la déclaration. Il ne préjuge pas des conditions d’exercice du droit de rétractation.",
-        ]
-      : ["Consultez la déclaration dans la base privée D1."]),
-    siteConfig.name + " EI",
-    siteConfig.email,
-  ].join("\n");
-  const safe = text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
-  return {
-    from: "Clément Patigny EI <retractation@notifications.clementpatigny.com>",
-    to: [customer ? job.email : siteConfig.email],
-    reply_to: siteConfig.email,
-    subject: customer
-      ? "Accusé de réception de votre rétractation — Clément Patigny EI"
-      : "Nouvelle déclaration de rétractation — " + job.id,
-    text,
-    html: '<div lang="fr">' + safe.replaceAll("\n", "<br>") + "</div>",
-  };
 }
 const minute = 60000;
 const delays = [5, 15, 30, 60];

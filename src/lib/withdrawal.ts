@@ -1,5 +1,7 @@
 export const declaration =
   "Je vous informe de ma décision de me rétracter du contrat identifié ci-dessous, conclu avec Clément Patigny EI.";
+export const receiptNotice =
+  "Cet accusé atteste la réception de la déclaration. Il ne préjuge pas des conditions d’exercice du droit de rétractation.";
 export const endpoint = "/api/retractation";
 export const limits = {
   firstName: 80,
