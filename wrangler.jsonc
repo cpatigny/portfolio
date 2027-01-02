@@ -1,6 +1,9 @@
 {
   "name": "portfolio",
   "main": "worker/index.ts",
+  "vars": {
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAHOBzJaRVn8Mzimy",
+  },
   "triggers": { "crons": ["*/5 * * * *"] },
   "d1_databases": [
     {
