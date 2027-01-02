@@ -1,6 +1,7 @@
 import {
   endpoint,
   parseDetails,
+  validField,
   parisTime,
   type Details,
 } from "../lib/withdrawal";
@@ -100,8 +101,25 @@ export function initWithdrawal() {
     status.textContent = "";
     void challenge();
   };
+  const hints: Details = {
+    firstName: "Indiquez un prénom comportant au moins une lettre.",
+    lastName: "Indiquez un nom comportant au moins une lettre.",
+    email: "Vérifiez votre adresse e-mail, par exemple nom@example.fr.",
+    contract:
+      "Indiquez une référence ou une description du contrat sur une ligne.",
+  };
+  form.addEventListener("input", (event) => {
+    if (event.target instanceof HTMLInputElement)
+      event.target.setCustomValidity("");
+  });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
+    for (const key of Object.keys(hints) as (keyof Details)[]) {
+      const input = form.elements.namedItem(key);
+      if (input instanceof HTMLInputElement)
+        input.setCustomValidity(validField(key, input.value) ? "" : hints[key]);
+    }
+    if (!form.reportValidity()) return;
     const details = parseDetails(Object.fromEntries(new FormData(form)));
     if (!details) {
       status.textContent =

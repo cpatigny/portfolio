@@ -18,6 +18,7 @@ const messages: { to: string[]; text: string; html: string; key: string }[] =
   [];
 let mailStatus = 200;
 let valid = true;
+let proof: object = {};
 const origin = "https://test.invalid";
 function submit(changes: object = {}, source = origin) {
   return worker.fetch(
@@ -60,6 +61,7 @@ beforeEach(() => {
   messages.length = 0;
   mailStatus = 200;
   valid = true;
+  proof = {};
   env = {
     DB: { prepare },
     ASSETS: { fetch: vi.fn() },
@@ -74,6 +76,7 @@ beforeEach(() => {
         success: valid,
         hostname: "test.invalid",
         action: "withdrawal",
+        ...proof,
       });
     if (url !== "https://api.resend.com/emails")
       throw new Error("Unexpected request");
@@ -225,4 +228,55 @@ it("keeps a manually resolved receipt out of the queue", async () => {
   ).toEqual([{ recipient: "owner" }]);
   await worker.scheduled({}, env);
   expect(messages).toHaveLength(2);
+});
+
+it("retains a link for review without relaying it by mail", async () => {
+  const contract = "Devis https://example.com";
+  const receipt = await (await submit({ contract })).json();
+  expect(receipt.accepted).toBe(false);
+  expect(db.prepare("SELECT contract FROM withdrawals").get()).toEqual({
+    contract,
+  });
+  expect(messages).toHaveLength(1);
+  expect(messages[0].text).toContain(receipt.id);
+  expect(messages[0].text).not.toContain(contract);
+  expect(messages[0].text).not.toContain(input.email);
+});
+it("validates names and mailbox syntax without restricting names to Latin letters", async () => {
+  expect((await submit({ lastName: " 123 " })).status).toBe(400);
+  expect((await submit({ email: "a..b@example.com" })).status).toBe(400);
+  expect(
+    (await submit({ lastName: "王", email: "test+client@example.fr" })).status,
+  ).toBe(200);
+});
+it("keeps both messages for manual review after forty declarations", async () => {
+  for (let i = 0; i < 41; i++)
+    await submit({
+      key: crypto.randomUUID(),
+      email: "client" + i + "@example.com",
+    });
+  expect(messages).toHaveLength(80);
+  expect(
+    db.prepare("SELECT * FROM deliveries WHERE state='manual'").all(),
+  ).toHaveLength(2);
+  expect(db.prepare("SELECT count(*) n FROM withdrawals").get()).toEqual({
+    n: 41,
+  });
+});
+
+it("checks the hostname and purpose of the challenge", async () => {
+  proof = { hostname: "other.invalid" };
+  expect((await submit()).status).toBe(403);
+  proof = { action: "other" };
+  expect((await submit()).status).toBe(403);
+  expect(messages).toHaveLength(0);
+});
+it("claims each pending delivery once when cron runs overlap", async () => {
+  mailStatus = 503;
+  await submit();
+  mailStatus = 200;
+  vi.advanceTimersByTime(300000);
+  await Promise.all([worker.scheduled({}, env), worker.scheduled({}, env)]);
+  expect(messages).toHaveLength(4);
+  expect(messages.slice(2)).toEqual(messages.slice(0, 2));
 });

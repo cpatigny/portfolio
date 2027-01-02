@@ -33,13 +33,17 @@ export function message(job: Job) {
     "Référence : " + job.id,
     "Déclaration envoyée le " + parisTime(job.received),
     "",
-    job.declaration,
-    "Prénom : " + job.first_name,
-    "Nom : " + job.last_name,
-    "Contrat : " + job.contract,
-    "Adresse de réception : " + job.email,
-    "",
-    "Cet accusé atteste la réception de la déclaration. Il ne préjuge pas des conditions d’exercice du droit de rétractation.",
+    ...(customer
+      ? [
+          job.declaration,
+          "Prénom : " + job.first_name,
+          "Nom : " + job.last_name,
+          "Contrat : " + job.contract,
+          "Adresse de réception : " + job.email,
+          "",
+          "Cet accusé atteste la réception de la déclaration. Il ne préjuge pas des conditions d’exercice du droit de rétractation.",
+        ]
+      : ["Consultez la déclaration dans la base privée D1."]),
     siteConfig.name + " EI",
     siteConfig.email,
   ].join("\n");
@@ -66,7 +70,16 @@ const retryWindow = 23 * hour;
 const lastAttempt = 2 * day;
 type Outcome = "manual" | "uncertain" | "refused" | { id: string };
 
+// Keep the full declaration in D1, but do not relay unsolicited links.
+function needsReview(job: Job) {
+  const link = /https?:|www\.|[\p{L}\d-]+\.[\p{L}]{2,}\b/iu;
+  return [job.first_name, job.last_name, job.contract].some((value) =>
+    link.test(value.normalize("NFKC").replace(/\p{Cf}/gu, "")),
+  );
+}
+
 async function sendMail(env: MailEnv, job: Job): Promise<Outcome> {
+  if (job.recipient === "customer" && needsReview(job)) return "manual";
   try {
     const result = await fetch("https://api.resend.com/emails", {
       method: "POST",
