@@ -73,6 +73,16 @@ for (const accepted of [true, false])
     await expect(page.locator("#receipt")).toContainText(
       accepted ? "accepté par" : "retardé",
     );
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByText(/Cet accusé atteste/)).toBeVisible();
+    await expect(page.locator("#receipt time")).toHaveAttribute(
+      "datetime",
+      "2027-01-02T22:58:00.000Z",
+    );
+    await expect(page.getByText("DEV-2")).toBeVisible();
+    await expect(page.locator("#print")).toBeHidden();
+    await expect(page.getByRole("contentinfo")).toHaveCount(0);
+    await page.emulateMedia({ media: "screen" });
     expect(keys).toHaveLength(2);
     expect(keys[1]).toBe(keys[0]);
     expect(

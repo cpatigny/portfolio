@@ -81,7 +81,7 @@ Créer une branche depuis `main`, lancer les vérifications adaptées puis ouvri
 
 ## Rétractations B2C
 
-Communiquer [Se rétracter d’un contrat](https://clementpatigny.com/retractation) avant signature et garder un accès direct depuis le parcours de signature B2C pendant tout le délai. Zoho Sign se configure séparément. La page est hors sitemap et en `noindex`. Un récapitulatif modifiable précède la confirmation. Sans JavaScript ou en cas d’incident, le contact par e-mail reste visible.
+Communiquer [Se rétracter d’un contrat](https://clementpatigny.com/retractation) avant signature et garder un accès direct depuis le parcours de signature B2C pendant tout le délai. Zoho Sign se configure séparément. Le pied de page donne accès au formulaire sur tout le site. La page est hors sitemap et en `noindex`. Un récapitulatif modifiable précède la confirmation. Le justificatif A4 se conserve via la boîte de dialogue d’impression du navigateur, sans génération de PDF côté serveur. Sans JavaScript ou en cas d’incident, le contact par e-mail reste visible.
 
 Le Worker traite `POST /api/retractation` et expose la clé publique Turnstile par GET. Les autres pages restent statiques. La migration SQL crée la déclaration et ses deux envois dans une seule transaction. Les dates sont des millisecondes UTC. La référence RET identifie la réception, sans décision automatique sur le contrat.
 
@@ -103,7 +103,7 @@ FROM deliveries JOIN withdrawals ON withdrawals.id = withdrawal_id
 WHERE state != 'accepted' AND resolved_at IS NULL ORDER BY received;
 ```
 
-La notification professionnelle contient la référence et l’horodatage sans les champs libres. Une déclaration contenant un lien apparent est enregistrée, mais son accusé nécessite une vérification manuelle. Vérifier également l’adresse avant un envoi manuel.
+Les deux e-mails comportent une version HTML et une version texte. Le monogramme est une image publique identique pour tous, sans identifiant de suivi. La notification professionnelle contient la référence et l’horodatage sans les champs libres. Une déclaration contenant un lien apparent est enregistrée, mais son accusé nécessite une vérification manuelle. Vérifier également l’adresse avant un envoi manuel.
 
 Le cron toutes les cinq minutes reprend deux envois par passage avec temporisation (5, 15, 30 puis 60 minutes). Seuls les refus temporaires explicites (HTTP 429) sans aucun résultat incertain autorisent deux reprises tardives à 24 h et 48 h, au prochain passage du cron. Une réponse ambiguë, une interruption ou une erreur serveur limite les reprises à la fenêtre initiale de 23 h. Après 15 minutes ou en état `manual`, contrôler D1 et Resend, puis envoyer depuis Zoho si nécessaire avec la déclaration et son horodatage d’origine. Suspendre les reprises de l’envoi concerné en passant son état à `manual` avant intervention, vérifier les envois en vol et consigner la résolution. Un envoi accepté ne garantit pas la livraison. Ne pas relancer à l’aveugle après expiration des clés Resend (24 h). Les envois au-delà de trois accusés par adresse en une heure ou de 40 déclarations sur 24 h nécessitent une intervention. Contrôler les quotas, les refus et les demandes en attente. Prévoir une revue périodique des justificatifs et leur suppression dans D1 et la messagerie à échéance, hors litige ou obligation de conservation.
 

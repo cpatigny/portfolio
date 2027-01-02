@@ -6,5 +6,6 @@ export const siteConfig = {
   email: "contact@clementpatigny.com",
   legal: "/mentions-legales/",
   privacy: "/confidentialite/",
+  withdrawal: "/retractation/",
   indexable: true,
 } as const;

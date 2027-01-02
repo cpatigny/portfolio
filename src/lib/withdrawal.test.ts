@@ -110,6 +110,26 @@ it("acknowledges the declaration once and keeps the original French time", async
   ])
     expect(receipt.text).toContain(part);
   expect(receipt.html).toContain("&lt;site&gt; &amp;");
+  expect(receipt.html).not.toContain(input.contract);
+  for (const part of [
+    declaration,
+    first.id,
+    "23:58:00",
+    input.email,
+    "/mentions-legales/",
+    "/confidentialite/",
+  ])
+    expect(receipt.html).toContain(part);
+  const owner = messages.find((m) => m !== receipt)!;
+  expect(owner.html).toContain(first.id);
+  expect(owner.html).toContain("https://dash.cloudflare.com/");
+  for (const part of [
+    input.firstName,
+    input.lastName,
+    input.email,
+    "&lt;site&gt;",
+  ])
+    expect(owner.html).not.toContain(part);
   expect(parisTime(Date.parse("2027-07-01T10:00:00Z"))).toContain("12:00:00");
   expect((await submit({ contract: "autre" })).status).toBe(409);
 });
