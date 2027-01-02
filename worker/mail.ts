@@ -12,6 +12,7 @@ export interface RecordRow {
 export interface Job extends RecordRow {
   recipient: "customer" | "owner";
   attempts: number;
+  uncertain: 0 | 1;
 }
 interface Statement {
   bind(...values: (number | string | null)[]): Statement;
@@ -59,11 +60,51 @@ export function message(job: Job) {
 }
 const minute = 60000;
 const delays = [5, 15, 30, 60];
-const retryWindow = 23 * 60 * minute;
+const hour = 60 * minute;
+const day = 24 * hour;
+const retryWindow = 23 * hour;
+const lastAttempt = 2 * day;
+type Outcome = "manual" | "uncertain" | "refused" | { id: string };
+
+async function sendMail(env: MailEnv, job: Job): Promise<Outcome> {
+  try {
+    const result = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + env.RESEND_API_KEY,
+        "Content-Type": "application/json",
+        "Idempotency-Key": "withdrawal/" + job.id + "/" + job.recipient,
+      },
+      body: JSON.stringify(message(job)),
+      signal: AbortSignal.timeout(6000),
+    });
+
+    if (result.status === 429) return "refused";
+    if (result.ok) {
+      const data = await result.json();
+      if (typeof data?.id === "string" && data.id.trim())
+        return { id: data.id };
+    } else if (result.status < 500 && ![408, 409].includes(result.status)) {
+      return "manual";
+    }
+  } catch {
+    // The provider may already have accepted the email.
+  }
+  return "uncertain";
+}
+
+function nextAttempt(job: Job, now: number, uncertain: boolean) {
+  const age = now - job.received;
+  const delay = delays[Math.min(job.attempts, delays.length - 1)];
+  if (age + delay * minute < retryWindow) return now + delay * minute;
+  if (uncertain || age >= lastAttempt) return null;
+  return job.received + (age < day ? day : lastAttempt);
+}
+
 export async function deliver(env: MailEnv, id?: string) {
   const now = Date.now();
   const query = env.DB
-    .prepare(`SELECT w.*,d.recipient,d.attempts FROM deliveries d JOIN withdrawals w ON w.id=d.withdrawal_id
+    .prepare(`SELECT w.*,d.recipient,d.attempts,d.uncertain FROM deliveries d JOIN withdrawals w ON w.id=d.withdrawal_id
  WHERE d.state='queued' AND d.due<=? ${id ? "AND w.id=?" : ""} ORDER BY d.due LIMIT 2`);
   const { results } = await query.bind(now, ...(id ? [id] : [])).all<Job>();
   await Promise.all(results.map((job) => send(env, job, now)));
@@ -72,46 +113,32 @@ async function send(env: MailEnv, job: Job, now: number) {
   // Claim a lease before I/O. A crashed invocation becomes eligible again.
   const key = [job.id, job.recipient];
   const claim = await env.DB.prepare(
-    "UPDATE deliveries SET due=?, attempts=attempts+1 WHERE withdrawal_id=? AND recipient=? AND state='queued' AND due<=? AND attempts=?",
+    "UPDATE deliveries SET uncertain=1, due=?, attempts=attempts+1 WHERE withdrawal_id=? AND recipient=? AND state='queued' AND due<=? AND attempts=?",
   )
     .bind(now + 5 * minute, ...key, now, job.attempts)
     .run();
   if (!claim.meta.changes) return;
-  let state = "manual",
-    providerId: string | null = null;
-  if (now - job.received < retryWindow) {
-    state = "queued";
-    try {
-      const result = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + env.RESEND_API_KEY,
-          "Content-Type": "application/json",
-          "Idempotency-Key": "withdrawal/" + job.id + "/" + job.recipient,
-        },
-        body: JSON.stringify(message(job)),
-        signal: AbortSignal.timeout(6000),
-      });
-      if (result.ok) {
-        const data = await result.json();
-        if (typeof data?.id === "string" && data.id) {
-          providerId = data.id;
-          state = "accepted";
-        }
-      } else if (
-        result.status < 500 &&
-        ![408, 409, 429].includes(result.status)
-      ) {
-        state = "manual";
-      }
-    } catch {
-      /* Ambiguous timeout: reuse the provider key in the next attempt. */
-    }
-  }
-  const delay = delays[Math.min(job.attempts, delays.length - 1)];
+  // Mark the lease uncertain before I/O so a crash cannot enable late retries.
+  const age = now - job.received;
+  const expired = age >= retryWindow && job.uncertain === 1;
+  const outcome = expired ? "manual" : await sendMail(env, job);
+  const uncertain = job.uncertain === 1 || outcome === "uncertain";
+  const providerId = typeof outcome === "object" ? outcome.id : null;
+  const due =
+    providerId || outcome === "manual"
+      ? null
+      : nextAttempt(job, now, uncertain);
+  const state = providerId ? "accepted" : due === null ? "manual" : "queued";
   await env.DB.prepare(
-    "UPDATE deliveries SET state=?,provider_id=?,due=? WHERE withdrawal_id=? AND recipient=? AND attempts=? AND state='queued'",
+    "UPDATE deliveries SET state=?,provider_id=?,due=?,uncertain=? WHERE withdrawal_id=? AND recipient=? AND attempts=? AND state='queued'",
   )
-    .bind(state, providerId, now + delay * minute, ...key, job.attempts + 1)
+    .bind(
+      state,
+      providerId,
+      due ?? now,
+      Number(uncertain),
+      ...key,
+      job.attempts + 1,
+    )
     .run();
 }

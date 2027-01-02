@@ -178,3 +178,51 @@ it("does not confirm when the outbox cannot be created", async () => {
   expect(db.prepare("SELECT * FROM withdrawals").all()).toHaveLength(0);
   expect(messages).toHaveLength(0);
 });
+
+const hour = 3600000;
+it("retries explicit throttling at 24 and 48 hours then stops", async () => {
+  mailStatus = 429;
+  const { received } = await (await submit()).json();
+  for (const [hours, count] of [
+    [22.9, 4],
+    [23.5, 4],
+    [24, 6],
+    [47, 6],
+    [48, 8],
+    [49, 8],
+  ]) {
+    vi.setSystemTime(received + hours * hour);
+    await worker.scheduled({}, env);
+    expect(messages).toHaveLength(count);
+  }
+  expect(
+    db.prepare("SELECT * FROM deliveries WHERE state='manual'").all(),
+  ).toHaveLength(2);
+});
+it("never forgets an ambiguous response after later explicit refusals", async () => {
+  mailStatus = 503;
+  await submit();
+  mailStatus = 429;
+  vi.advanceTimersByTime(hour);
+  await worker.scheduled({}, env);
+  mailStatus = 200;
+  vi.advanceTimersByTime(23 * hour);
+  await worker.scheduled({}, env);
+  expect(messages).toHaveLength(4);
+});
+it("keeps a manually resolved receipt out of the queue", async () => {
+  mailStatus = 422;
+  const { id } = await (await submit()).json();
+  db.prepare(
+    "UPDATE deliveries SET resolved_at=? WHERE withdrawal_id=? AND recipient='customer' AND state='manual'",
+  ).run(Date.now(), id);
+  expect(
+    db
+      .prepare(
+        "SELECT recipient FROM deliveries WHERE state!='accepted' AND resolved_at IS NULL",
+      )
+      .all(),
+  ).toEqual([{ recipient: "owner" }]);
+  await worker.scheduled({}, env);
+  expect(messages).toHaveLength(2);
+});
