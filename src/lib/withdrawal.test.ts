@@ -1,0 +1,149 @@
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import worker, { type Env } from "../../worker/index";
+import { declaration, parisTime } from "./withdrawal";
+
+const input = {
+  key: crypto.randomUUID(),
+  token: "test",
+  firstName: "Élodie",
+  lastName: "D’Arc",
+  contract: "Création <site> & support",
+  email: "client@example.com",
+};
+let db: DatabaseSync;
+let env: Env;
+const messages: { to: string[]; text: string; html: string; key: string }[] =
+  [];
+let mailStatus = 200;
+let valid = true;
+const origin = "https://test.invalid";
+function submit(changes: object = {}, source = origin) {
+  return worker.fetch(
+    new Request(origin + "/api/retractation", {
+      method: "POST",
+      headers: { Origin: source, "Content-Type": "application/json" },
+      body: JSON.stringify({ ...input, ...changes }),
+    }),
+    env,
+  );
+}
+// Exercise the migration and real SQL, adapting only the D1 transport.
+function prepare(sql: string) {
+  const stmt = db.prepare(sql);
+  let params: (number | string | null)[] = [];
+  return {
+    bind(...values: typeof params) {
+      params = values;
+      return this;
+    },
+    async first<T>() {
+      return (stmt.get(...params) ?? null) as T | null;
+    },
+    async all<T>() {
+      return { results: stmt.all(...params) as T[] };
+    },
+    async run() {
+      return { meta: { changes: Number(stmt.run(...params).changes) } };
+    },
+  };
+}
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2027-01-02T22:58:00Z"));
+  db = new DatabaseSync(":memory:");
+  db.exec(readFileSync("migrations/0001_withdrawals.sql", "utf8"));
+  messages.length = 0;
+  mailStatus = 200;
+  valid = true;
+  env = {
+    DB: { prepare },
+    ASSETS: { fetch: vi.fn() },
+    LIMITER: { limit: async () => ({ success: true }) },
+    TURNSTILE_SECRET: "test",
+    TURNSTILE_SITE_KEY: "test",
+    RESEND_API_KEY: "test",
+  };
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (url.includes("siteverify"))
+      return Response.json({
+        success: valid,
+        hostname: "test.invalid",
+        action: "withdrawal",
+      });
+    if (url !== "https://api.resend.com/emails")
+      throw new Error("Unexpected request");
+    messages.push({
+      ...JSON.parse(String(init.body)),
+      key: new Headers(init.headers).get("Idempotency-Key"),
+    });
+    return Response.json({ id: "test-id" }, { status: mailStatus });
+  });
+});
+afterEach(() => {
+  db.close();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+it("acknowledges the declaration once and keeps the original French time", async () => {
+  const first = await (await submit()).json();
+  expect(first.accepted).toBe(true);
+  expect(await (await submit()).json()).toEqual(first);
+  expect(messages).toHaveLength(2);
+  const receipt = messages.find((m) => m.to[0] === input.email)!;
+  for (const part of [
+    declaration,
+    input.firstName,
+    input.lastName,
+    input.contract,
+    input.email,
+    "23:58:00",
+    first.id,
+  ])
+    expect(receipt.text).toContain(part);
+  expect(receipt.html).toContain("&lt;site&gt; &amp;");
+  expect(parisTime(Date.parse("2027-07-01T10:00:00Z"))).toContain("12:00:00");
+  expect((await submit({ contract: "autre" })).status).toBe(409);
+});
+it("retries after an outage without changing the receipt or the provider key", async () => {
+  mailStatus = 503;
+  const first = await (await submit()).json();
+  expect(first.accepted).toBe(false);
+  expect(messages).toHaveLength(2);
+  mailStatus = 200;
+  await worker.scheduled({}, env);
+  expect(messages).toHaveLength(2);
+  vi.advanceTimersByTime(300000);
+  await worker.scheduled({}, env);
+  expect(messages.slice(2)).toEqual(messages.slice(0, 2));
+  expect(await (await submit()).json()).toEqual({ ...first, accepted: true });
+  expect(messages).toHaveLength(4);
+});
+it("rejects malformed, cross-origin, unverified and throttled requests before storage", async () => {
+  expect((await submit({ email: "bad" })).status).toBe(400);
+  expect((await submit({ contract: "x".repeat(501) })).status).toBe(400);
+  expect((await submit({}, "https://other.invalid")).status).toBe(403);
+  valid = false;
+  expect((await submit()).status).toBe(403);
+  env.LIMITER.limit = async () => ({ success: false });
+  expect((await submit()).status).toBe(429);
+  expect(db.prepare("SELECT * FROM withdrawals").all()).toHaveLength(0);
+  expect(messages).toHaveLength(0);
+});
+it("keeps the fourth declaration without sending another receipt automatically", async () => {
+  for (let i = 0; i < 4; i++) await submit({ key: crypto.randomUUID() });
+  expect(db.prepare("SELECT * FROM withdrawals").all()).toHaveLength(4);
+  expect(messages.filter((m) => m.to[0] === input.email)).toHaveLength(3);
+  expect(
+    db.prepare("SELECT * FROM deliveries WHERE state='manual'").all(),
+  ).toHaveLength(1);
+});
+it("does not confirm when the outbox cannot be created", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  db.exec("DROP TABLE deliveries");
+  expect((await submit()).status).toBe(503);
+  expect(db.prepare("SELECT * FROM withdrawals").all()).toHaveLength(0);
+  expect(messages).toHaveLength(0);
+});
