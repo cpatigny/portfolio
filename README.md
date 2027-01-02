@@ -28,7 +28,7 @@ Les études de cas proposent des interactions directement dans la page, avec des
 
 **Astro · TypeScript · Tailwind CSS · Motion · Cloudflare Workers**
 
-Astro produit les pages statiques. React rend les icônes Lucide au build. Les interactions s’exécutent dans le navigateur, sans compte, formulaire ni base de données.
+Astro produit les pages statiques. React rend les icônes Lucide au build. Les démonstrations restent locales au navigateur. Seul le formulaire de rétractation utilise une API et une base D1.
 
 - `src/config/site.ts` centralise notamment l’adresse de contact. Le lien de messagerie et le bouton de copie utilisent `siteConfig.email`.
 - `src/lib/wordcycle.ts` et `src/lib/patriviz.ts` fournissent les données des exemples. Après une modification, lancer `npm test` pour contrôler les mots, les échelles et les totaux.
@@ -78,6 +78,30 @@ SVGO 4.1.0 utilise ici les versions corrigées de `css-select` et `css-what` via
 ### Proposer une modification
 
 Créer une branche depuis `main`, lancer les vérifications adaptées puis ouvrir une pull request. Attendre la réussite du contrôle obligatoire `checks` avant la fusion. Les [consignes du dépôt](AGENTS.md) détaillent les vérifications attendues.
+
+## Rétractations B2C
+
+Le Worker traite `POST /api/retractation` et expose la clé publique Turnstile par GET. Les autres pages restent statiques. La migration SQL crée la déclaration et ses deux envois dans une seule transaction. Les dates sont des millisecondes UTC. La référence RET identifie la réception, sans décision automatique sur le contrat.
+
+### Avant toute publication
+
+1. Créer une base D1 avec `npx wrangler d1 create portfolio-retractations --jurisdiction eu`. Remplacer l’identifiant nul de `wrangler.jsonc` par son identifiant public. Appliquer `npx wrangler d1 migrations apply DB --remote` avant la mise en service. Pour les essais, utiliser `--local`, jamais les données de production. Vérifier l’isolation des bases et des secrets des previews.
+2. Créer un widget Turnstile Managed limité à clementpatigny.com. Configurer les bindings d’exécution du Worker `TURNSTILE_SITE_KEY` (publique), `TURNSTILE_SECRET` et `RESEND_API_KEY` (secrets). Utiliser une clé Resend d’envoi uniquement, limitée au domaine vérifié notifications.clementpatigny.com, SPF et DKIM configurés, suivi désactivé. Garder les MX Zoho. Aucun secret au build. Les bindings sont lus par le Worker hors du runtime Astro.
+3. Configurer le secret optionnel `ALERT_WEBHOOK` avec une URL HTTPS privée compatible Discord, sans données client. Vérifier la réception des alertes et surveiller les échecs du cron dans Cloudflare indépendamment de D1. Sans webhook, seule une erreur technique est journalisée. Configurer aussi les alertes de rebond du prestataire.
+4. Tester sur une instance isolée avec des adresses contrôlées avant de communiquer le lien. Les tests automatiques simulent Turnstile et Resend. Le serveur Astro seul ne sert pas l’API. Utiliser `npm run build` puis `npx wrangler dev --local` avec des bindings de test dans `.dev.vars` ignoré par Git. Une clé réelle peut envoyer de vrais messages même en local.
+
+### Suivi privé dans D1
+
+Dans la console D1 du compte protégé par MFA, surveiller les envois en attente. Ne pas copier de données personnelles dans les tickets ou les logs.
+
+```sql
+SELECT withdrawal_id, recipient, state, attempts, provider_id,
+       datetime(received / 1000, 'unixepoch') AS received_utc
+FROM deliveries JOIN withdrawals ON withdrawals.id = withdrawal_id
+WHERE state != 'accepted' ORDER BY received;
+```
+
+Le cron toutes les cinq minutes reprend deux envois par passage avec temporisation (5, 15, 30 puis 60 minutes). Après 15 minutes ou en état `manual`, contrôler D1 et Resend, puis envoyer depuis Zoho si nécessaire avec la déclaration et son horodatage d’origine. Suspendre les reprises de l’envoi concerné en passant son état à `manual` avant intervention, vérifier les envois en vol et consigner la résolution. Un envoi accepté ne garantit pas la livraison. Ne pas relancer à l’aveugle après expiration des clés Resend (24 h). Les alertes sont regroupées par heure. Les envois au-delà de trois accusés par adresse en une heure ou de 40 déclarations sur 24 h nécessitent une intervention. Contrôler les quotas, les refus et les demandes en attente. Prévoir une revue périodique des justificatifs et leur suppression dans D1 et la messagerie à échéance, hors litige ou obligation de conservation.
 
 ## Déploiement sur Cloudflare Workers
 
