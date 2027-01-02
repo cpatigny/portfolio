@@ -21,6 +21,9 @@
     "lint": "eslint .",
     "lint:staged": "lint-staged",
     "prepare": "husky",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:status": "wrangler d1 migrations list DB --remote",
+    "db:migrate:prod": "wrangler d1 migrations apply DB --remote",
     "deploy": "npm run build && npm run deploy:built --",
     "deploy:built": "wrangler deploy",
     "deploy:check": "wrangler deploy --dry-run"
