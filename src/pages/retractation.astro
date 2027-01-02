@@ -1,7 +1,7 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import { siteConfig } from "../config/site";
-import { declaration, limits } from "../lib/withdrawal";
+import { declaration, limits, receiptNotice } from "../lib/withdrawal";
 ---
 
 <Layout
@@ -95,7 +95,7 @@ import { declaration, limits } from "../lib/withdrawal";
         </form>
         <section hidden>
           <h2 tabindex="-1">2. Vérifier ma déclaration</h2>
-          <p>{declaration}</p>
+          <p class="statement">{declaration}</p>
           <dl>
             <dt>Prénom et nom</dt>
             <dd data-name></dd>
@@ -124,7 +124,18 @@ import { declaration, limits } from "../lib/withdrawal";
             </button>
           </div>
           <div hidden id="receipt">
-            <p></p>
+            <p>
+              <strong data-reference></strong>
+              <br />
+              <time></time>
+              <span data-delivery></span>
+            </p>
+            <div class="print-note">
+              <p>{receiptNotice}</p>
+              <p>
+                {siteConfig.name} EI · {siteConfig.email} · clementpatigny.com
+              </p>
+            </div>
             <button type="button" class="button" id="print">
               Imprimer ou enregistrer en PDF
             </button>
@@ -254,12 +265,25 @@ import { declaration, limits } from "../lib/withdrawal";
       margin-bottom: 1.5rem;
     }
   }
+  .print-note {
+    display: none;
+  }
   @media print {
+    @page {
+      size: A4;
+      margin: 18mm;
+    }
+    :global(body) {
+      background: white;
+    }
     :global(.site-header),
     :global(.site-footer),
     aside,
     button,
-    .intro {
+    .intro,
+    #actions,
+    [data-delivery],
+    [role="status"] {
       display: none !important;
     }
     .columns {
@@ -268,6 +292,70 @@ import { declaration, limits } from "../lib/withdrawal";
     article,
     #withdrawal {
       padding: 0;
+      width: 100%;
+      background: white;
+    }
+    article:has(#receipt:not([hidden])) h1 {
+      display: none;
+    }
+    article:has(#receipt:not([hidden])) .columns {
+      border: 0;
+      padding: 0;
+    }
+    section:has(#receipt:not([hidden])) {
+      display: flex;
+      flex-direction: column;
+      font-size: 11pt;
+      line-height: 1.35;
+    }
+    section:has(#receipt:not([hidden]))::before {
+      content: "Clément Patigny EI";
+      font: 20pt var(--site-serif);
+      border-bottom: 1pt solid currentColor;
+      padding-bottom: 4mm;
+      margin-bottom: 8mm;
+    }
+    h2 {
+      font: normal 30pt/1.1 var(--site-serif);
+      letter-spacing: normal;
+    }
+    .statement {
+      border-left: 2pt solid currentColor;
+      padding-left: 4mm;
+      font: italic 16pt/1.2 var(--site-serif);
+    }
+    dl {
+      margin-block: 5mm 0;
+    }
+    dt,
+    dd {
+      border-top: 1px solid var(--site-line);
+      padding: 3mm 0;
+      margin: 0;
+    }
+    dt {
+      float: left;
+      clear: left;
+      width: 30%;
+      font-size: 10pt;
+    }
+    dd {
+      margin-left: 30%;
+      overflow-wrap: anywhere;
+      min-height: 12mm;
+    }
+    #receipt {
+      border-top: 1px solid var(--site-line);
+      break-inside: avoid;
+    }
+    .print-note {
+      display: block;
+      color: var(--site-muted);
+      font-size: 10pt;
+    }
+    .print-note p:last-child {
+      border-top: 1pt solid var(--site-ink);
+      padding-top: 4mm;
     }
   }
 </style>

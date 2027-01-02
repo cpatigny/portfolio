@@ -175,15 +175,15 @@ export function initWithdrawal() {
         typeof result.accepted !== "boolean"
       )
         throw new Error();
-      receipt.querySelector("p")!.textContent =
-        "Référence " +
-        result.id +
-        " · Déclaration envoyée le " +
-        parisTime(result.received) +
-        ". " +
-        (result.accepted
-          ? "L’envoi de votre accusé par e-mail a été accepté par le service de messagerie."
-          : "L’envoi de votre accusé est retardé. Conservez cette confirmation. Inutile de soumettre à nouveau la déclaration.");
+      receipt.querySelector("[data-reference]")!.textContent =
+        "Référence " + result.id;
+      const timestamp = receipt.querySelector("time")!;
+      timestamp.dateTime = new Date(result.received).toISOString();
+      timestamp.textContent =
+        "Déclaration envoyée le " + parisTime(result.received) + ".";
+      receipt.querySelector("[data-delivery]")!.textContent = result.accepted
+        ? "L’envoi de votre accusé par e-mail a été accepté par le service de messagerie."
+        : "L’envoi de votre accusé est retardé. Conservez cette confirmation. Inutile de soumettre à nouveau la déclaration.";
       status.textContent = "";
       title.textContent = "Votre déclaration a bien été reçue.";
       root.querySelector<HTMLElement>("#actions")!.hidden = true;
