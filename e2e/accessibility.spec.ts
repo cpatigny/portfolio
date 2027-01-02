@@ -29,6 +29,7 @@ for (const path of [
   ...studyPaths,
   siteConfig.legal,
   siteConfig.privacy,
+  "/retractation/",
   "/introuvable/",
 ]) {
   test(`checks accessibility on ${path}`, async ({ page }) => {

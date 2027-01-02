@@ -14,13 +14,18 @@ export default defineConfig({
       testMatch: [
         "**/visitor-journey.spec.ts",
         "**/financial-accessibility.spec.ts",
+        "**/withdrawal.spec.ts",
       ],
       use: { ...devices["Desktop Firefox"] },
     },
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     {
       name: "webkit-mobile",
-      testMatch: ["**/mobile-journey.spec.ts", "**/visitor-journey.spec.ts"],
+      testMatch: [
+        "**/mobile-journey.spec.ts",
+        "**/visitor-journey.spec.ts",
+        "**/withdrawal.spec.ts",
+      ],
       use: { ...devices["iPhone 13"] },
     },
   ],

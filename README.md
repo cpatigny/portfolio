@@ -28,7 +28,7 @@ Les études de cas proposent des interactions directement dans la page, avec des
 
 **Astro · TypeScript · Tailwind CSS · Motion · Cloudflare Workers**
 
-Astro produit les pages statiques. React rend les icônes Lucide au build. Les interactions s’exécutent dans le navigateur, sans compte, formulaire ni base de données.
+Astro produit les pages statiques. React rend les icônes Lucide au build. Les démonstrations restent locales au navigateur. Seul le formulaire de rétractation utilise une API et une base D1.
 
 - `src/config/site.ts` centralise notamment l’adresse de contact. Le lien de messagerie et le bouton de copie utilisent `siteConfig.email`.
 - `src/lib/wordcycle.ts` et `src/lib/patriviz.ts` fournissent les données des exemples. Après une modification, lancer `npm test` pour contrôler les mots, les échelles et les totaux.
@@ -78,6 +78,44 @@ SVGO 4.1.0 utilise ici les versions corrigées de `css-select` et `css-what` via
 ### Proposer une modification
 
 Créer une branche depuis `main`, lancer les vérifications adaptées puis ouvrir une pull request. Attendre la réussite du contrôle obligatoire `checks` avant la fusion. Les [consignes du dépôt](AGENTS.md) détaillent les vérifications attendues.
+
+## Rétractations B2C
+
+Communiquer [Se rétracter d’un contrat](https://clementpatigny.com/retractation) avant signature et garder un accès direct depuis le parcours de signature B2C pendant tout le délai. Zoho Sign se configure séparément. La page est hors sitemap et en `noindex`. Un récapitulatif modifiable précède la confirmation. Sans JavaScript ou en cas d’incident, le contact par e-mail reste visible.
+
+Le Worker traite `POST /api/retractation` et expose la clé publique Turnstile par GET. Les autres pages restent statiques. La migration SQL crée la déclaration et ses deux envois dans une seule transaction. Les dates sont des millisecondes UTC. La référence RET identifie la réception, sans décision automatique sur le contrat.
+
+### Avant toute publication
+
+1. Tester les migrations avec `npm run db:migrate:local`. Le binding `DB` de `wrangler.jsonc` cible la base D1 de production `portfolio-retractations` pour les commandes distantes. Se connecter avec `npx wrangler login --use-keyring`, vérifier la base avec `npx wrangler d1 info portfolio-retractations`, puis lister les migrations en attente avec `npm run db:migrate:status`. Après vérification, les appliquer avec `npm run db:migrate:prod`. Les previews n’ont pas de binding D1 configuré. Pour y tester le formulaire, définir `previews.d1_databases` avec une base distincte et utiliser des secrets de test.
+2. La variable `TURNSTILE_SITE_KEY` de `wrangler.jsonc` contient la clé publique du widget Turnstile Managed de clementpatigny.com. Configurer `TURNSTILE_SECRET` et `RESEND_API_KEY` comme secrets d’exécution du Worker de production dans Settings → Variables and Secrets. Utiliser une clé Resend d’envoi uniquement, limitée au domaine vérifié notifications.clementpatigny.com, SPF et DKIM configurés, suivi désactivé. Garder les MX Zoho. Aucun secret au build. Les bindings sont lus par le Worker hors du runtime Astro.
+3. Surveiller les échecs du cron dans Cloudflare et les rebonds dans Resend. Aucune alerte indépendante n’est envoyée pendant une panne. Consulter D1 quotidiennement pendant les délais de rétractation.
+4. Tester sur une instance isolée avec des adresses contrôlées avant de communiquer le lien. Les tests automatiques simulent Turnstile et Resend. Le serveur Astro seul ne sert pas l’API. Utiliser `npm run build` puis `npx wrangler dev --local` avec des bindings de test dans `.dev.vars` ignoré par Git. Une clé réelle peut envoyer de vrais messages même en local.
+
+### Suivi privé dans D1
+
+Dans la console D1 du compte protégé par MFA, surveiller les envois en attente. Ne pas copier de données personnelles dans les tickets ou les logs.
+
+```sql
+SELECT withdrawal_id, recipient, state, attempts, provider_id,
+       datetime(received / 1000, 'unixepoch') AS received_utc
+FROM deliveries JOIN withdrawals ON withdrawals.id = withdrawal_id
+WHERE state != 'accepted' AND resolved_at IS NULL ORDER BY received;
+```
+
+La notification professionnelle contient la référence et l’horodatage sans les champs libres. Une déclaration contenant un lien apparent est enregistrée, mais son accusé nécessite une vérification manuelle. Vérifier également l’adresse avant un envoi manuel.
+
+Le cron toutes les cinq minutes reprend deux envois par passage avec temporisation (5, 15, 30 puis 60 minutes). Seuls les refus temporaires explicites (HTTP 429) sans aucun résultat incertain autorisent deux reprises tardives à 24 h et 48 h, au prochain passage du cron. Une réponse ambiguë, une interruption ou une erreur serveur limite les reprises à la fenêtre initiale de 23 h. Après 15 minutes ou en état `manual`, contrôler D1 et Resend, puis envoyer depuis Zoho si nécessaire avec la déclaration et son horodatage d’origine. Suspendre les reprises de l’envoi concerné en passant son état à `manual` avant intervention, vérifier les envois en vol et consigner la résolution. Un envoi accepté ne garantit pas la livraison. Ne pas relancer à l’aveugle après expiration des clés Resend (24 h). Les envois au-delà de trois accusés par adresse en une heure ou de 40 déclarations sur 24 h nécessitent une intervention. Contrôler les quotas, les refus et les demandes en attente. Prévoir une revue périodique des justificatifs et leur suppression dans D1 et la messagerie à échéance, hors litige ou obligation de conservation.
+
+Après avoir vérifié la livraison ou envoyé manuellement le justificatif, remplacer la référence et choisir le destinataire concerné (`customer` ou `owner`). Cette commande clôt uniquement cet envoi manuel.
+
+```sql
+UPDATE deliveries SET resolved_at = unixepoch() * 1000
+WHERE withdrawal_id = 'RET-REFERENCE' AND recipient = 'customer'
+  AND state = 'manual' AND resolved_at IS NULL;
+```
+
+Lors de la revue des dossiers, vérifier les obligations et litiges en cours avant de supprimer les justificatifs échus de D1 et des messageries. La suppression d’une déclaration supprime ses envois associés en cascade.
 
 ## Déploiement sur Cloudflare Workers
 

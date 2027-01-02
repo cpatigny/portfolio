@@ -1,0 +1,273 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { siteConfig } from "../config/site";
+import { declaration, limits } from "../lib/withdrawal";
+---
+
+<Layout
+  title="Se rétracter d’un contrat — Clément Patigny EI"
+  description="Notifier une rétractation à Clément Patigny EI et recevoir un accusé par e-mail."
+  noindex
+  transitionLabel="Rétractation"
+>
+  <article class="page-wrap">
+    <h1>
+      Se rétracter <em>d’un contrat</em>
+    </h1>
+    <p class="intro">
+      Vous avez conclu un contrat à distance avec Clément Patigny EI à titre
+      personnel ? Si vous bénéficiez du droit de rétractation, vous pouvez
+      l’exercer ici gratuitement, sans avoir à justifier votre décision.
+    </p>
+    <div class="columns">
+      <aside>
+        <h2>Autre moyen de contact</h2>
+        <p>
+          Vous pouvez aussi notifier votre décision par e-mail à{" "}
+          <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>.
+          Indiquez vos nom, prénom et les éléments qui permettent d’identifier
+          le contrat.
+        </p>
+        <p>
+          Si le formulaire est indisponible, n’attendez pas la fin de votre
+          délai pour écrire.
+        </p>
+      </aside>
+      <div id="withdrawal">
+        <noscript>
+          Le formulaire nécessite JavaScript. Vous pouvez envoyer votre
+          déclaration par e-mail.
+        </noscript>
+        <form hidden method="post" action="/api/retractation">
+          <h2>1. Vos informations</h2>
+          <p>Tous les champs sont obligatoires.</p>
+          <div class="names">
+            <label>
+              Prénom
+              <input
+                required
+                autocomplete="given-name"
+                name="firstName"
+                maxlength={limits.firstName}
+              />
+            </label>
+            <label>
+              Nom
+              <input
+                required
+                autocomplete="family-name"
+                name="lastName"
+                maxlength={limits.lastName}
+              />
+            </label>
+          </div>
+          <label>
+            Devis ou contrat
+            <span id="hint">
+              Indiquez sa référence ou, à défaut, la date de signature et la
+              prestation concernée. N’indiquez aucune donnée bancaire.
+            </span>
+            <input
+              name="contract"
+              required
+              aria-describedby="hint"
+              maxlength={limits.contract}
+            />
+          </label>
+          <label>
+            Adresse e-mail de réception
+            <span>Votre accusé de réception sera envoyé à cette adresse.</span>
+            <input
+              required
+              type="email"
+              name="email"
+              autocomplete="email"
+              maxlength={limits.email}
+            />
+          </label>
+          <p class="note">
+            Clément Patigny EI utilise ces informations pour enregistrer votre
+            déclaration, en accuser réception et conserver la preuve de votre
+            démarche. Cloudflare Turnstile protège l’envoi contre les abus.{" "}
+            <a href={siteConfig.privacy}>Politique de confidentialité</a>
+          </p>
+          <button class="button button-primary">Vérifier ma déclaration</button>
+        </form>
+        <section hidden>
+          <h2 tabindex="-1">2. Vérifier ma déclaration</h2>
+          <p>{declaration}</p>
+          <dl>
+            <dt>Prénom et nom</dt>
+            <dd data-name></dd>
+            <dt>Devis ou contrat</dt>
+            <dd data-contract></dd>
+            <dt>Adresse de réception</dt>
+            <dd data-email></dd>
+          </dl>
+          <div id="actions">
+            <button type="button" class="button" id="edit">
+              Modifier mes informations
+            </button>
+            <div id="challenge"></div>
+            <div hidden id="retry">
+              <button type="button" class="button">
+                Relancer la vérification
+              </button>
+            </div>
+            <button
+              type="button"
+              id="confirm"
+              disabled
+              class="button button-primary"
+            >
+              Confirmer la rétractation
+            </button>
+          </div>
+          <div hidden id="receipt">
+            <p></p>
+            <button type="button" class="button" id="print">
+              Imprimer ou enregistrer en PDF
+            </button>
+          </div>
+        </section>
+        <p role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </article>
+  <script>
+    import { initWithdrawal } from "../scripts/withdrawal";
+    initWithdrawal();
+  </script>
+</Layout>
+<style>
+  article {
+    max-width: 70rem;
+    padding-block: clamp(2rem, 6vw, 6rem);
+  }
+  h1 {
+    font-size: clamp(2.6rem, 7.6vw, 6.8rem);
+    letter-spacing: -0.06em;
+    line-height: 1;
+    font-weight: 500;
+  }
+  em {
+    font-family: var(--site-serif);
+    font-weight: 400;
+  }
+  .intro {
+    max-width: 59ch;
+    font-size: clamp(1.12rem, 2vw, 1.35rem);
+    margin-block: 1.75rem 3rem;
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: clamp(2rem, 5vw, 5rem);
+    border-top: 1px solid var(--site-line);
+    padding-top: 2rem;
+  }
+  aside {
+    line-height: 1.6;
+  }
+  h2 {
+    font-size: clamp(1.6rem, 3vw, 2.4rem);
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+    font-weight: 500;
+  }
+  aside h2 {
+    font-size: 1.45rem;
+  }
+  p,
+  dl,
+  label,
+  button,
+  dt {
+    margin-top: 1rem;
+  }
+  a {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  #withdrawal {
+    background: var(--site-surface);
+    padding: clamp(1rem, 3.5vw, 3rem);
+    border-radius: var(--site-radius);
+    font-size: 1.1rem;
+    min-width: 0;
+  }
+  .names {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  label,
+  dt {
+    display: block;
+    font-weight: 650;
+  }
+  input {
+    display: block;
+    width: 100%;
+    margin-top: 0.4rem;
+    border: 1px solid var(--site-muted);
+    padding: 0.75rem;
+    border-radius: 0.35rem;
+    font-weight: 400;
+    background: white;
+    color: var(--site-dark);
+  }
+  input:focus-visible {
+    outline: 3px solid var(--site-focus);
+    outline-offset: 3px;
+  }
+  span,
+  .note {
+    display: block;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--site-muted);
+  }
+  button.button {
+    white-space: normal;
+    max-width: 100%;
+    height: auto;
+    cursor: pointer;
+    border: 1px solid currentColor;
+  }
+  button:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  #challenge:not(:empty) {
+    margin-top: 1rem;
+  }
+  [role="status"]:empty {
+    margin: 0;
+  }
+  @media (max-width: 48rem) {
+    .columns,
+    .names {
+      display: block;
+    }
+    aside {
+      margin-bottom: 1.5rem;
+    }
+  }
+  @media print {
+    :global(.site-header),
+    :global(.site-footer),
+    aside,
+    button,
+    .intro {
+      display: none !important;
+    }
+    .columns {
+      display: block;
+    }
+    article,
+    #withdrawal {
+      padding: 0;
+    }
+  }
+</style>

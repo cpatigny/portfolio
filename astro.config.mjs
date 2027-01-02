@@ -13,7 +13,7 @@ export default defineConfig({
     react(),
     sitemap({
       filter: (url) =>
-        !["/mentions-legales/", "/confidentialite/"].includes(
+        !["/mentions-legales/", "/confidentialite/", "/retractation/"].includes(
           new URL(url).pathname,
         ),
     }),
