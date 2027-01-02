@@ -90,12 +90,15 @@ async function handle(request: Request, env: Env, url: URL) {
   if (
     !details ||
     typeof key !== "string" ||
-    !/^\w{8}-[a-f0-9-]{27}$/i.test(key) ||
+    !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(
+      key,
+    ) ||
     typeof token !== "string" ||
     !token ||
     token.length > 2048
   )
     return reply(400);
+  const submittedAt = Date.now();
   if (!(await verified(token, env, url))) return reply(403);
   const { firstName, lastName, contract, email } = details;
   const id = "RET-" + crypto.randomUUID();
@@ -105,7 +108,7 @@ async function handle(request: Request, env: Env, url: URL) {
     .bind(
       id,
       key,
-      Date.now(),
+      submittedAt,
       firstName,
       lastName,
       contract,

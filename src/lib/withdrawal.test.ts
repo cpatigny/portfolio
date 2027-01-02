@@ -122,6 +122,7 @@ it("retries after an outage without changing the receipt or the provider key", a
   expect(messages).toHaveLength(4);
 });
 it("rejects malformed, cross-origin, unverified and throttled requests before storage", async () => {
+  expect((await submit({ key: "not-a-uuid" })).status).toBe(400);
   expect((await submit({ email: "bad" })).status).toBe(400);
   expect((await submit({ contract: "x".repeat(501) })).status).toBe(400);
   expect((await submit({}, "https://other.invalid")).status).toBe(403);
@@ -131,6 +132,50 @@ it("rejects malformed, cross-origin, unverified and throttled requests before st
   expect((await submit()).status).toBe(429);
   expect(db.prepare("SELECT * FROM withdrawals").all()).toHaveLength(0);
   expect(messages).toHaveLength(0);
+});
+it("groups alerts without customer details and stops retries before keys expire", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const alerts: string[] = [];
+  env.ALERT_WEBHOOK = "https://alerts.invalid/";
+  const transport = fetch;
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (url !== env.ALERT_WEBHOOK) return transport(url, init);
+    alerts.push(String(init.body));
+    return new Response(null, { status: 204 });
+  });
+  mailStatus = 503;
+  await submit();
+  vi.advanceTimersByTime(15 * 60000);
+  await worker.scheduled({}, env);
+  await worker.scheduled({}, env);
+  expect(alerts).toHaveLength(1);
+  for (const field of [
+    input.firstName,
+    input.lastName,
+    input.email,
+    input.contract,
+  ])
+    expect(alerts[0]).not.toContain(field);
+  expect(messages).toHaveLength(4);
+  vi.advanceTimersByTime(23 * 3600000);
+  await worker.scheduled({}, env);
+  expect(messages).toHaveLength(4);
+  expect(
+    db.prepare("SELECT * FROM deliveries WHERE state='manual'").all(),
+  ).toHaveLength(2);
+});
+it("retains a declaration on permanent rejection without retrying the same mail", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  mailStatus = 422;
+  const result = await (await submit()).json();
+  expect(result.accepted).toBe(false);
+  expect(result.id).toMatch(/^RET-/);
+  vi.advanceTimersByTime(3600000);
+  await worker.scheduled({}, env);
+  expect(messages).toHaveLength(2);
+  expect(
+    db.prepare("SELECT * FROM deliveries WHERE state='manual'").all(),
+  ).toHaveLength(2);
 });
 it("keeps the fourth declaration without sending another receipt automatically", async () => {
   for (let i = 0; i < 4; i++) await submit({ key: crypto.randomUUID() });
