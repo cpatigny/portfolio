@@ -9,16 +9,17 @@ test("legal information is reachable from the footer without scripts", async ({
 }) => {
   const sitemap = await (await request.get("/sitemap-0.xml")).text();
   await page.goto("/");
-  for (const [label, path] of [
+  for (const [label, path, transition = label] of [
     ["Mentions légales", siteConfig.legal],
     ["Confidentialité", siteConfig.privacy],
+    ["Se rétracter d’un contrat", siteConfig.withdrawal, "Rétractation"],
   ]) {
     await page
       .getByRole("contentinfo")
       .getByRole("link", { name: label })
       .click();
     await expect(page).toHaveURL(path);
-    await expect(page.locator(".curtain-name")).toHaveText(label);
+    await expect(page.locator(".curtain-name")).toHaveText(transition);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       "content",
       /noindex/,
