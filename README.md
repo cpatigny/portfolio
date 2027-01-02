@@ -81,6 +81,8 @@ Créer une branche depuis `main`, lancer les vérifications adaptées puis ouvri
 
 ## Rétractations B2C
 
+Communiquer [Se rétracter d’un contrat](https://clementpatigny.com/retractation) avant signature et garder un accès direct depuis le parcours de signature B2C pendant tout le délai. Zoho Sign se configure séparément. La page est hors sitemap et en `noindex`. Un récapitulatif modifiable précède la confirmation. Sans JavaScript ou en cas d’incident, le contact par e-mail reste visible.
+
 Le Worker traite `POST /api/retractation` et expose la clé publique Turnstile par GET. Les autres pages restent statiques. La migration SQL crée la déclaration et ses deux envois dans une seule transaction. Les dates sont des millisecondes UTC. La référence RET identifie la réception, sans décision automatique sur le contrat.
 
 ### Avant toute publication

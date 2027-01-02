@@ -1,0 +1,179 @@
+import { endpoint, parseDetails, parisTime } from "../lib/withdrawal";
+interface Turnstile {
+  render(node: HTMLElement, options: Record<string, unknown>): string;
+  remove(id: string): void;
+}
+declare global {
+  interface Window {
+    turnstile?: Turnstile;
+  }
+}
+const unavailable =
+  "Vérification indisponible. Réessayez ou envoyez votre déclaration par e-mail.";
+async function widget() {
+  const response = await fetch(endpoint, { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error();
+  const config = await response.json();
+  if (typeof config?.siteKey !== "string") throw new Error();
+  if (!window.turnstile)
+    await new Promise<void>((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src =
+        "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      const timer = setTimeout(() => reject(new Error()), 10000);
+      script.onload = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      script.onerror = () => {
+        clearTimeout(timer);
+        reject(new Error());
+      };
+      document.head.append(script);
+    });
+  if (!window.turnstile) throw new Error();
+  return { api: window.turnstile, sitekey: config.siteKey };
+}
+export function initWithdrawal() {
+  const root = document.querySelector<HTMLElement>("#withdrawal")!;
+  const form = root.querySelector("form")!;
+  const review = root.querySelector("section")!;
+  const title = review.querySelector("h2")!;
+  const status = root.querySelector<HTMLElement>("[role=status]")!;
+  const edit = root.querySelector<HTMLButtonElement>("#edit")!;
+  const send = root.querySelector<HTMLButtonElement>("#confirm")!;
+  const receipt = root.querySelector<HTMLElement>("#receipt")!;
+  let token = "",
+    generation = 0,
+    widgetId: string | undefined;
+  let submission:
+    | {
+        key: string;
+        firstName: string;
+        lastName: string;
+        contract: string;
+        email: string;
+      }
+    | undefined;
+  function clear() {
+    generation++;
+    send.disabled = true;
+    token = "";
+    if (widgetId !== undefined) window.turnstile?.remove(widgetId);
+    widgetId = undefined;
+  }
+  async function challenge() {
+    clear();
+    const version = generation;
+    try {
+      const { api, sitekey } = await widget();
+      if (version !== generation) return;
+      function fail() {
+        if (version !== generation) return;
+        send.disabled = true;
+        token = "";
+        status.textContent = unavailable;
+      }
+      widgetId = api.render(root.querySelector<HTMLElement>("#challenge")!, {
+        sitekey,
+        action: "withdrawal",
+        size: "compact",
+        language: "fr",
+        theme: "light",
+        callback: (value: string) => {
+          if (version === generation) {
+            token = value;
+            send.disabled = false;
+            if (status.textContent === unavailable) status.textContent = "";
+          }
+        },
+        "error-callback": fail,
+        "expired-callback": fail,
+        "timeout-callback": fail,
+      });
+    } catch {
+      if (version === generation) status.textContent = unavailable;
+    }
+  }
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const details = parseDetails(Object.fromEntries(new FormData(form)));
+    if (!details) {
+      status.textContent =
+        "Vérifiez les quatre champs. Utilisez du texte sur une seule ligne et une adresse e-mail valide.";
+      return;
+    }
+    if (
+      !submission ||
+      Object.entries(details).some(
+        ([k, v]) => Reflect.get(submission!, k) !== v,
+      )
+    )
+      submission = { ...details, key: crypto.randomUUID() };
+    root.querySelector("[data-name]")!.textContent =
+      details.firstName + " " + details.lastName;
+    root.querySelector("[data-contract]")!.textContent = details.contract;
+    root.querySelector("[data-email]")!.textContent = details.email;
+    status.textContent = "";
+    form.hidden = true;
+    review.hidden = false;
+    title.focus();
+    void challenge();
+  });
+  edit.onclick = () => {
+    clear();
+    status.textContent = "";
+    review.hidden = true;
+    form.hidden = false;
+    form.querySelector("input")!.focus();
+  };
+  send.onclick = async () => {
+    if (!submission || !token || send.disabled) return;
+    const body = JSON.stringify({ ...submission, token });
+    clear();
+    edit.disabled = true;
+    status.textContent = "Enregistrement en cours…";
+    let error =
+      "Impossible de confirmer la réception. Réessayez avec les mêmes informations ou écrivez-moi par e-mail.";
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+        signal: AbortSignal.timeout(18000),
+      });
+      if (response.status === 429)
+        error =
+          "Trop de tentatives. Réessayez dans une minute ou envoyez votre déclaration par e-mail.";
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      if (
+        typeof result?.id !== "string" ||
+        !Number.isSafeInteger(result.received) ||
+        typeof result.accepted !== "boolean"
+      )
+        throw new Error();
+      receipt.querySelector("p")!.textContent =
+        "Référence " +
+        result.id +
+        " · Déclaration envoyée le " +
+        parisTime(result.received) +
+        ". " +
+        (result.accepted
+          ? "L’envoi de votre accusé par e-mail a été accepté par le service de messagerie."
+          : "L’envoi de votre accusé est retardé. Conservez cette confirmation. Inutile de soumettre à nouveau la déclaration.");
+      status.textContent = "";
+      title.textContent = "Votre déclaration a bien été reçue.";
+      root.querySelector<HTMLElement>("#actions")!.hidden = true;
+      receipt.hidden = false;
+      title.focus();
+    } catch {
+      edit.disabled = false;
+      status.textContent = error;
+      void challenge();
+    }
+  };
+  root.querySelector<HTMLButtonElement>("#print")!.onclick = () =>
+    window.print();
+  form.hidden = false;
+}

@@ -11,6 +11,7 @@ import editorialRoman from "../assets/fonts/instrument-serif.woff2?url";
 import editorialItalic from "../assets/fonts/instrument-serif-italic.woff2?url";
 
 type Props = {
+  transitionLabel?: string;
   title: string;
   description: string;
 } & (
@@ -179,10 +180,13 @@ const mobileLinks = [
   <body>
     <div
       class="curtain-name"
-      data-legal={legalPage ? "" : undefined}
+      data-legal={legalPage || Astro.props.transitionLabel ? "" : undefined}
       aria-hidden="true"
     >
-      {currentStudy?.name ?? legalPage?.label ?? siteConfig.name}
+      {Astro.props.transitionLabel ??
+        currentStudy?.name ??
+        legalPage?.label ??
+        siteConfig.name}
     </div>
     <a class="skip-link" href="#main">
       Aller au contenu
